@@ -1,0 +1,26 @@
+{
+  "name": "Os 3 Porquinhos",
+  "short_name": "3 Porquinhos",
+  "description": "História interativa dos três porquinhos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#bfe6f7",
+  "theme_color": "#bfe6f7",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

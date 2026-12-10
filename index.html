@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Os 3 Porquinhos</title>
+<meta name="description" content="História interativa dos três porquinhos para crianças, com narração e jogo de arrastar.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="3 Porquinhos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#bfe6f7">
+<style>
+:root{color-scheme:light; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0; font:14px system-ui,-apple-system,sans-serif}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@700;800&display=swap">
+<style>
+/* Layout: floresta de desenho em tela cheia, legenda da história e um botão grande embaixo.
+   Jogo de visual fixo e colorido, por escolha de um só tema claro. */
+:root{
+  --sky:#bfe6f7; --sky2:#e9f7fd;
+  --grass:#7cc36a; --grass-d:#5aa34f;
+  --leaf:#4e9f5a; --leaf2:#63b36b; --trunk:#8a5a33;
+  --ink:#3b2f2a; --card:#fffaf2;
+  --pig:#f6a8b8; --pig-d:#e98aa0;
+  --straw:#f2c94c; --straw-d:#d29a1f;
+  --wood:#a06b3a; --wood-d:#6f4526;
+  --brick:#c9503a; --brick-d:#a23a28; --mortar:#f3e6d6;
+  --wolf:#6f7885; --wolf-d:#4f5663;
+  --btn:#e4570f; --btn-d:#a63d08;
+  --f-display:'Fredoka','Trebuchet MS',system-ui,sans-serif;
+  --f-body:'Nunito',system-ui,sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{
+  margin:0; background:var(--sky); color:var(--ink);
+  font-family:var(--f-body); font-size:16px;
+  -webkit-tap-highlight-color:transparent; touch-action:manipulation; user-select:none; -webkit-user-select:none;
+  overflow:hidden;
+}
+#app{height:100%; display:flex; flex-direction:column; background:var(--grass)}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex; align-items:center; justify-content:space-between; gap:12px; padding-block:10px 6px; background:var(--sky)}
+.lvl{display:flex; align-items:center; gap:10px; min-width:0}
+.dots{display:flex; gap:8px}
+.dots i{width:18px; height:18px; border-radius:50%; border:3px solid var(--ink); background:transparent; box-sizing:border-box; transition:transform .3s, background .3s}
+.dots i:nth-child(1).done,.dots i:nth-child(1).now{background:var(--straw)}
+.dots i:nth-child(2).done,.dots i:nth-child(2).now{background:var(--wood)}
+.dots i:nth-child(3).done,.dots i:nth-child(3).now{background:var(--brick)}
+.dots i.now{transform:scale(1.35)}
+#lvname{font-family:var(--f-display); font-weight:600; font-size:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tools{display:flex; gap:10px; align-items:center}
+.skip{height:48px; padding:0 16px; border-radius:24px; border:3px solid var(--ink); background:var(--card); color:var(--ink); font-family:var(--f-display); font-weight:600; font-size:17px; cursor:pointer}
+#mute{width:48px; height:48px; border-radius:50%; border:3px solid var(--ink); background:var(--card); color:var(--ink); display:grid; place-items:center; padding:0; cursor:pointer}
+#mute svg{width:26px; height:26px}
+#mute .x{display:none}
+#mute.off .waves{display:none}
+#mute.off .x{display:inline}
+.stage{flex:1; min-height:0; display:flex; background:linear-gradient(to bottom,var(--sky) 0,var(--sky2) 76.9%,var(--grass) 76.9%,var(--grass) 100%)}
+#scene{width:100%; height:100%; display:block; touch-action:none}
+.bottom{display:flex; flex-direction:column; align-items:center; gap:8px; padding-block:12px max(14px,env(safe-area-inset-bottom,0px)); background:var(--grass-d); border-radius:30px 30px 0 0; box-shadow:0 -3px 0 rgba(0,0,0,.08)}
+#say{margin:0; font-family:var(--f-display); font-weight:600; font-size:19px; line-height:1.3; text-align:center; color:#fff; min-height:3.9em; display:flex; align-items:center; text-wrap:balance; text-shadow:0 2px 0 rgba(0,0,0,.25)}
+#pips{display:flex; gap:8px}
+#pips span{width:14px; height:14px; border-radius:50%; background:rgba(255,255,255,.35); transition:background .2s, transform .2s}
+#pips span.on{background:#fff; transform:scale(1.15)}
+.big{width:min(100%,360px); height:62px; border:0; border-radius:31px; background:var(--btn); color:#fff; font-family:var(--f-display); font-weight:600; font-size:28px; box-shadow:0 6px 0 var(--btn-d); cursor:pointer; transition:transform .08s, box-shadow .08s}
+.big:active{transform:translateY(5px); box-shadow:0 1px 0 var(--btn-d)}
+#go{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{scale:1} 50%{scale:1.05}}
+.big:focus-visible,#mute:focus-visible,.skip:focus-visible{outline:4px solid #fff; outline-offset:3px}
+#intro{position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center;
+  padding-top:max(16px,env(safe-area-inset-top,0px)); padding-bottom:max(16px,env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to bottom,var(--sky) 0,var(--sky2) 62%,var(--grass) 62%)}
+#intro svg{width:min(88%,360px); height:auto}
+#intro h1{margin:0; font-family:var(--f-display); font-weight:600; font-size:clamp(38px,11vw,56px); line-height:1.05; text-wrap:balance}
+#intro p{margin:0; font-weight:800; font-size:19px; max-width:22em; text-wrap:balance}
+#intro small{font-weight:700; font-size:15px; opacity:.8}
+#intro .big{margin-top:6px}
+
+/* peças e dicas */
+.item{cursor:grab; transition:none}
+.slot{fill:rgba(255,255,255,.28); stroke:#fff; stroke-width:4; stroke-dasharray:10 7; display:none; animation:slotpulse 1.2s ease-in-out infinite}
+.slot.hot{fill:rgba(255,255,255,.6)}
+@keyframes slotpulse{0%,100%{opacity:.75} 50%{opacity:1}}
+#hint{display:none; pointer-events:none}
+#hint.on{display:inline; animation:finger 2.4s ease-in-out infinite}
+@keyframes finger{
+  0%{transform:translate(var(--x0),var(--y0)); opacity:0}
+  12%{opacity:1}
+  70%{transform:translate(var(--x1),var(--y1)); opacity:1}
+  100%{transform:translate(var(--x1),var(--y1)); opacity:0}
+}
+
+/* interior, lareira e panela */
+#inside{opacity:0; visibility:hidden; pointer-events:none; transition:opacity .6s, visibility 0s .6s}
+#inside.on{opacity:1; visibility:visible; pointer-events:auto; transition:opacity .6s}
+.ringx{display:none; fill:none; stroke:#e4570f; stroke-width:6; stroke-dasharray:10 10; animation:ring 1s ease-in-out infinite; pointer-events:none}
+#inside.askpot #potring,#inside.askwolf #wolfring{display:inline}
+.pring{display:none}
+.pigmove.ask .pring{display:inline; animation:ring 1s ease-in-out infinite}
+.fl{transform-box:fill-box; transform-origin:50% 100%; animation:flick .45s ease-in-out infinite alternate}
+@keyframes flick{from{transform:scale(.92,.9)} to{transform:scale(1.06,1.12)}}
+.flames{transform-origin:0 0; transform:scale(0); transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+.lv{display:none}
+.bub{transform-box:fill-box; transform-origin:center; animation:bub 1.1s ease-in infinite}
+@keyframes bub{0%{transform:translateY(5px) scale(.3); opacity:0} 40%{opacity:1} 100%{transform:translateY(-16px) scale(1); opacity:0}}
+.steam{transform-box:fill-box; transform-origin:50% 100%; animation:steam 2.2s ease-out infinite}
+@keyframes steam{0%{transform:translateY(0) scale(.7); opacity:0} 30%{opacity:.75} 100%{transform:translateY(-34px) scale(1.2); opacity:0}}
+.drp{animation:spl .9s ease-out both}
+@keyframes spl{0%{transform:translate(0,0); opacity:1} 45%{transform:translate(calc(var(--dx) * .6),var(--up)); opacity:1} 100%{transform:translate(var(--dx),40px); opacity:0}}
+#wolfin{transition:transform .9s ease-in-out}
+#wolfin.fall{transition:transform .7s cubic-bezier(.5,0,1,.65)}
+#wolfin.jump{transition:transform .35s ease-out}
+#wolfin.run{transition:transform 1.1s ease-in}
+.heart{animation:heartup 1.4s ease-out both}
+@keyframes heartup{0%{transform:translateY(10px) scale(.3); opacity:0} 30%{opacity:1} 100%{transform:translateY(-4px) scale(1); opacity:1}}
+.dance{animation:dance .8s ease-in-out}
+@keyframes dance{0%,100%{transform:none} 15%{transform:translateY(-22px) rotate(-8deg)} 35%{transform:translateY(0) rotate(6deg)} 55%{transform:translateY(-22px) rotate(8deg)} 75%{transform:translateY(0) rotate(-6deg)}}
+
+/* animações */
+.drop{animation:drop .35s cubic-bezier(.3,1.4,.6,1)}
+@keyframes drop{from{transform:translateY(-70px); opacity:0} to{transform:none; opacity:1}}
+.idle{animation:hop 1.1s ease-in-out infinite}
+@keyframes hop{0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)}}
+#house{transform-origin:200px 400px}
+#house.shake{animation:shake .6s}
+@keyframes shake{0%,100%{transform:none} 20%{transform:translateX(-5px) rotate(-1.4deg)} 40%{transform:translateX(5px) rotate(1.4deg)} 60%{transform:translateX(-4px) rotate(-1deg)} 80%{transform:translateX(3px) rotate(.8deg)}}
+.pigmove{transition:transform .9s cubic-bezier(.3,.7,.3,1)}
+.pigmove.away{transform:translateX(-230px)}
+.pigmove.inside{transform:translateX(150px)}
+.pigmove.exit{transform:translateX(-230px) scaleX(-1); transition:transform 1s ease-in}
+.pigmove.gone{opacity:0}
+.wolfmove{transform:translateX(240px); transition:transform 1s cubic-bezier(.2,.8,.2,1), opacity .5s}
+.wolfmove.in{transform:none}
+.wolfmove.roof{transform:translate(-100px,-311px) scale(.55); transition:transform 2.2s ease-in-out, opacity .5s}
+#scene.in #wolfmove{opacity:0; pointer-events:none}
+.wolfmove.out{transform:translateX(270px); transition:transform .9s ease-in}
+.wolfmove.out #wolf{animation:hop .25s ease-in-out infinite}
+.wolfmove .ring{display:none}
+.wolfmove.ask .ring{display:inline; animation:ring 1s ease-in-out infinite}
+@keyframes ring{0%,100%{opacity:.35} 50%{opacity:1}}
+#wolfhit{cursor:pointer}
+#wolf{transform-origin:0 0}
+.wolfg .m-open,.wolfg .puff{display:none}
+.wolfg.blow .m-open,.wolfg.blow .puff,.wolfg.yell .m-open{display:inline}
+.wolfg.blow .m-closed,.wolfg.yell .m-closed{display:none}
+.wolfg.blow{animation:huff .45s ease-in-out 2}
+@keyframes huff{0%,100%{transform:scale(1)} 50%{transform:scale(1.07)}}
+#wind .w{opacity:0}
+#wind.on .w{animation:windblow .9s ease-out both}
+@keyframes windblow{0%{opacity:0; transform:translateX(70px)} 25%{opacity:.95} 100%{opacity:0; transform:translateX(-140px)}}
+.cf{transform-box:fill-box; transform-origin:center; animation:fall var(--t) linear var(--del) 2 both}
+@keyframes fall{from{transform:translate(0,-30px) rotate(0)} to{transform:translate(var(--dx),560px) rotate(720deg)}}
+.cloud{animation:drift 40s linear infinite alternate}
+.cloud.c2{animation-duration:55s}
+@keyframes drift{from{transform:translateX(-18px)} to{transform:translateX(30px)}}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important}
+}
+#voz{position:fixed; inset:0; z-index:30; background:var(--card); color:var(--ink); overflow:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; user-select:text; -webkit-user-select:text; padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px)); font-family:var(--f-body); font-size:16px}
+#voz h2{font-family:var(--f-display); font-size:26px; margin:0}
+.vzbar{display:flex; gap:10px; align-items:center; justify-content:space-between; position:sticky; top:0; background:var(--card); padding-block:8px; z-index:2}
+.vzhelp{margin:6px 0 14px; font-weight:700; line-height:1.4}
+#vzCount{font-weight:800; margin-bottom:10px}
+#vzMsg{font-weight:800; color:#a23a28; min-height:1.2em}
+.vzsec{display:flex; flex-direction:column; gap:8px; margin-bottom:14px}
+.vzsec select{height:48px; border-radius:14px; border:3px solid var(--ink); background:#fff; color:var(--ink); font:700 16px var(--f-body); padding:0 10px; min-width:0}
+.vzsw{display:flex; gap:10px; align-items:center; font-weight:800; margin-bottom:14px}
+.vzsw input{width:24px; height:24px}
+.vzrow{border:3px solid var(--ink); border-radius:18px; padding:12px; margin-bottom:12px; background:#fff}
+.vzrow.ok{border-color:var(--grass-d); background:#f1fbe9}
+.vzt{margin:0 0 8px; font-weight:800; font-size:17px; line-height:1.35}
+.vztag{display:inline-block; font-size:13px; font-weight:800; background:#e9f7fd; border-radius:10px; padding:2px 8px; margin-bottom:8px}
+.vzb{display:flex; gap:8px; flex-wrap:wrap}
+.vzbtn{min-height:48px; padding:0 16px; border-radius:24px; border:3px solid var(--ink); background:var(--card); color:var(--ink); font:600 17px var(--f-display); cursor:pointer}
+.vzbtn.on{background:#e4570f; color:#fff; border-color:var(--btn-d)}
+.vzbtn.ghost{opacity:.7}
+#vozBtn{margin-top:4px}
+</style>
+
+<div id="app">
+  <header class="top gut">
+    <div class="lvl">
+      <div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <span id="lvname">Era uma vez…</span>
+    </div>
+    <div class="tools">
+      <button id="skip" class="skip" type="button" style="visibility:hidden">Pular</button>
+      <button id="mute" type="button" aria-label="Som ligado" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>
+          <g class="waves"><path d="M16.5 9a4.5 4.5 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></g>
+          <g class="x"><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></g>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <svg id="scene" viewBox="0 0 400 520" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Cena dos três porquinhos">
+      <defs>
+        <radialGradient id="gPig" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#ffd3dc"/><stop offset="1" stop-color="#f3a0b4"/></radialGradient>
+        <radialGradient id="gWolf" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#95a0ae"/><stop offset="1" stop-color="#626b78"/></radialGradient>
+        <radialGradient id="gSun" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff4b0"/><stop offset="1" stop-color="#ffd54a"/></radialGradient>
+        <radialGradient id="gLeaf" cx=".4" cy=".3" r=".85"><stop offset="0" stop-color="#86d089"/><stop offset="1" stop-color="#3f9150"/></radialGradient>
+        <clipPath id="wall"><rect x="110" y="0" width="180" height="520"/></clipPath>
+        <clipPath id="roofclip"><polygon points="92,222 308,222 200,138"/></clipPath>
+        <pattern id="pWall" width="52" height="52" patternUnits="userSpaceOnUse"><rect width="52" height="52" fill="#f6dfbf"/><circle cx="13" cy="13" r="4" fill="#efcc9f"/><circle cx="39" cy="39" r="4" fill="#efcc9f"/></pattern>
+        <pattern id="pBrick" width="35" height="24" patternUnits="userSpaceOnUse"><rect width="35" height="24" fill="#c9503a"/><path d="M0 1H35M0 12.5H35M17.5 1V12.5M0 12.5V24M35 12.5V24" stroke="#f3e6d6" stroke-width="2.4" fill="none"/></pattern>
+        <linearGradient id="gFlame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ffd54a"/></linearGradient>
+      </defs>
+      <!-- sol simpático -->
+      <g transform="translate(64 66)">
+        <g stroke="#ffd54a" stroke-width="6" stroke-linecap="round">
+          <path d="M0,-44 v-13"/><path d="M0,-44 v-13" transform="rotate(45)"/><path d="M0,-44 v-13" transform="rotate(90)"/><path d="M0,-44 v-13" transform="rotate(135)"/>
+          <path d="M0,-44 v-13" transform="rotate(180)"/><path d="M0,-44 v-13" transform="rotate(225)"/><path d="M0,-44 v-13" transform="rotate(270)"/><path d="M0,-44 v-13" transform="rotate(315)"/>
+        </g>
+        <circle r="34" fill="url(#gSun)"/>
+        <circle cx="-11" cy="-5" r="3.6" fill="#7a4a12"/><circle cx="11" cy="-5" r="3.6" fill="#7a4a12"/>
+        <circle cx="-10" cy="-6.2" r="1.2" fill="#fff"/><circle cx="12" cy="-6.2" r="1.2" fill="#fff"/>
+        <path d="M-10,7 q10,9 20,0" fill="none" stroke="#7a4a12" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="-20" cy="4" r="5" fill="#ff9e7a" opacity=".5"/><circle cx="20" cy="4" r="5" fill="#ff9e7a" opacity=".5"/>
+      </g>
+      <g class="cloud c1"><g fill="#fff"><ellipse cx="258" cy="76" rx="42" ry="16"/><circle cx="238" cy="64" r="17"/><circle cx="268" cy="56" r="22"/><circle cx="292" cy="68" r="15"/></g><ellipse cx="260" cy="88" rx="40" ry="5" fill="#dcf0fa"/></g>
+      <g class="cloud c2"><g fill="#fff" opacity=".95"><ellipse cx="340" cy="140" rx="30" ry="12"/><circle cx="328" cy="131" r="12"/><circle cx="350" cy="126" r="15"/></g></g>
+      <path d="M-20,404 Q40,334 120,372 Q190,328 270,368 Q340,338 430,404Z" fill="#a9dd98"/>
+      <path d="M-20,404 Q70,358 170,388 Q260,356 340,384 Q390,370 430,404Z" fill="#93d37f"/>
+      <rect x="0" y="400" width="400" height="120" fill="var(--grass)"/>
+      <path d="M0,400 Q50,391 100,400 T200,400 T300,400 T400,400 V411 H0Z" fill="var(--grass-d)" opacity=".85"/>
+      <g stroke="var(--grass-d)" stroke-width="2.6" fill="none" stroke-linecap="round">
+        <path d="M60,424 q-2,-9 -5,-11 M60,424 q0,-10 1,-13 M60,424 q2,-8 6,-10"/>
+        <path d="M168,438 q-2,-9 -5,-11 M168,438 q0,-10 1,-13 M168,438 q2,-8 6,-10"/>
+        <path d="M312,432 q-2,-9 -5,-11 M312,432 q0,-10 1,-13 M312,432 q2,-8 6,-10"/>
+        <path d="M24,500 q-2,-9 -5,-11 M24,500 q0,-10 1,-13 M24,500 q2,-8 6,-10"/>
+        <path d="M388,506 q-2,-9 -5,-11 M388,506 q0,-10 1,-13 M388,506 q2,-8 6,-10"/>
+      </g>
+      <g transform="translate(30 428)"><g fill="#fff"><circle cy="-4" r="3"/><circle cx="4" cy="-1" r="3"/><circle cx="2.5" cy="3.5" r="3"/><circle cx="-2.5" cy="3.5" r="3"/><circle cx="-4" cy="-1" r="3"/></g><circle r="2.2" fill="#ffd54a"/></g>
+      <g transform="translate(118 420)"><g fill="#ffb3c7"><circle cy="-4" r="3"/><circle cx="4" cy="-1" r="3"/><circle cx="2.5" cy="3.5" r="3"/><circle cx="-2.5" cy="3.5" r="3"/><circle cx="-4" cy="-1" r="3"/></g><circle r="2.2" fill="#ffd54a"/></g>
+      <g transform="translate(372 432)"><g fill="#ffb3c7"><circle cy="-4" r="3"/><circle cx="4" cy="-1" r="3"/><circle cx="2.5" cy="3.5" r="3"/><circle cx="-2.5" cy="3.5" r="3"/><circle cx="-4" cy="-1" r="3"/></g><circle r="2.2" fill="#ffd54a"/></g>
+      <g transform="translate(296 418)"><g fill="#fff"><circle cy="-4" r="3"/><circle cx="4" cy="-1" r="3"/><circle cx="2.5" cy="3.5" r="3"/><circle cx="-2.5" cy="3.5" r="3"/><circle cx="-4" cy="-1" r="3"/></g><circle r="2.2" fill="#ffd54a"/></g>
+      <g transform="translate(14 470)"><g fill="#fff"><circle cy="-4" r="3"/><circle cx="4" cy="-1" r="3"/><circle cx="2.5" cy="3.5" r="3"/><circle cx="-2.5" cy="3.5" r="3"/><circle cx="-4" cy="-1" r="3"/></g><circle r="2.2" fill="#ffd54a"/></g>
+      <g transform="translate(386 488)"><g fill="#ffb3c7"><circle cy="-4" r="3"/><circle cx="4" cy="-1" r="3"/><circle cx="2.5" cy="3.5" r="3"/><circle cx="-2.5" cy="3.5" r="3"/><circle cx="-4" cy="-1" r="3"/></g><circle r="2.2" fill="#ffd54a"/></g>
+
+      <!-- árvores da floresta -->
+      <g transform="translate(26 404) scale(.85)">
+        <ellipse cx="0" cy="0" rx="30" ry="6" fill="rgba(0,0,0,.1)"/>
+        <path d="M-10,0 Q-6,-40 -8,-74 h16 Q6,-40 10,0Z" fill="var(--trunk)"/>
+        <circle cx="-26" cy="-78" r="28" fill="url(#gLeaf)"/><circle cx="26" cy="-78" r="28" fill="url(#gLeaf)"/><circle cx="0" cy="-102" r="37" fill="url(#gLeaf)"/>
+        <circle cx="-14" cy="-114" r="9" fill="#b8ecb8" opacity=".4"/>
+      </g>
+      <g transform="translate(372 406) scale(1)">
+        <ellipse cx="0" cy="0" rx="34" ry="7" fill="rgba(0,0,0,.1)"/>
+        <path d="M-11,0 Q-7,-44 -9,-84 h18 Q7,-44 11,0Z" fill="var(--trunk)"/>
+        <circle cx="-32" cy="-88" r="32" fill="url(#gLeaf)"/><circle cx="30" cy="-88" r="32" fill="url(#gLeaf)"/><circle cx="0" cy="-116" r="42" fill="url(#gLeaf)"/>
+        <circle cx="-16" cy="-130" r="10" fill="#b8ecb8" opacity=".4"/>
+        <g fill="#e5483f"><circle cx="-22" cy="-96" r="5.5"/><circle cx="16" cy="-122" r="5.5"/><circle cx="30" cy="-84" r="5.5"/><circle cx="-4" cy="-82" r="5.5"/></g>
+      </g>
+      <g transform="translate(332 403) scale(.6)">
+        <ellipse cx="0" cy="0" rx="28" ry="6" fill="rgba(0,0,0,.1)"/>
+        <path d="M-9,0 Q-6,-40 -7,-72 h14 Q6,-40 9,0Z" fill="var(--trunk)"/>
+        <circle cx="-26" cy="-76" r="27" fill="url(#gLeaf)"/><circle cx="26" cy="-76" r="27" fill="url(#gLeaf)"/><circle cx="0" cy="-98" r="35" fill="url(#gLeaf)"/>
+      </g>
+
+      <g transform="translate(50 400)"><g id="pigmove" class="pigmove"><g id="pigmain" class="idle"></g><circle class="pring" cx="0" cy="-58" r="64" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="10 10" pointer-events="none"/><rect id="pighit" x="-52" y="-128" width="104" height="136" fill="rgba(0,0,0,0)" style="cursor:pointer"/></g></g>
+      <g id="house"></g>
+      <g id="inside">
+        <rect x="-400" y="-600" width="1200" height="1120" fill="url(#pWall)"/>
+        <rect x="-400" y="392" width="1200" height="300" fill="#c98e5a"/>
+        <g stroke="#a8713f" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M-400,432 H800 M-400,472 H800 M-400,510 H800"/><path d="M70,392 V432 M260,392 V432 M140,432 V472 M330,432 V472 M40,472 V510 M220,472 V510 M380,472 V510"/></g>
+        <rect x="-400" y="384" width="1200" height="12" fill="#8f5d36"/>
+        <rect x="30" y="96" width="104" height="112" rx="10" fill="#8a5a33"/>
+        <rect x="40" y="106" width="84" height="92" rx="5" fill="#bfe6f7"/>
+        <circle cx="102" cy="130" r="11" fill="#ffe27a"/>
+        <path d="M40,160 q20,-14 42,0 q20,-12 42,2 V198 H40Z" fill="#7cc36a"/>
+        <path d="M82,106 V198 M40,152 H124" stroke="#8a5a33" stroke-width="5"/>
+        <path d="M20,92 Q60,104 54,222 H20Z" fill="#e46d7a"/>
+        <path d="M144,92 Q104,104 110,222 H144Z" fill="#e46d7a"/>
+        <rect x="22" y="204" width="120" height="10" rx="5" fill="#7a4a2a"/>
+        <rect x="268" y="92" width="88" height="88" rx="10" fill="#8a5a33"/>
+        <rect x="278" y="102" width="68" height="68" rx="6" fill="#d9efd0"/>
+        <g id="frame" transform="translate(312 166) scale(.42)"></g>
+        <rect x="165" y="-600" width="70" height="848" fill="url(#pBrick)"/>
+        <rect x="176" y="-600" width="48" height="848" fill="#2b1d18"/>
+        <rect x="108" y="238" width="184" height="162" fill="url(#pBrick)"/>
+        <rect x="96" y="222" width="208" height="20" rx="9" fill="#8a5a33"/>
+        <path d="M146,400 V300 Q146,266 200,266 Q254,266 254,300 V400Z" fill="#2b1d18"/>
+        <path d="M158,400 V304 Q158,278 200,278 Q242,278 242,304 V400Z" fill="#3b2820"/>
+        <rect x="96" y="392" width="208" height="14" rx="6" fill="#a79a90"/>
+        <ellipse cx="200" cy="450" rx="122" ry="22" fill="#e46d7a"/><ellipse cx="200" cy="450" rx="94" ry="15" fill="#f4a0ad"/>
+        <g id="inpigs"></g>
+        <path d="M200,266 V296" stroke="#4b4f57" stroke-width="4" stroke-linecap="round"/>
+        <g id="logs"></g>
+        <g transform="translate(200 394)"><g id="flames" class="flames">
+          <path class="fl" style="animation-delay:.1s" d="M-44,0 C-58,-8 -56,-32 -42,-50 C-38,-36 -30,-32 -28,-22 C-26,-12 -30,-4 -36,0Z" fill="url(#gFlame)"/>
+          <path class="fl" style="animation-delay:.25s" d="M44,0 C58,-8 56,-32 42,-50 C38,-36 30,-32 28,-22 C26,-12 30,-4 36,0Z" fill="url(#gFlame)"/>
+          <path class="fl" d="M-24,0 C-44,-10 -42,-44 -16,-76 C-12,-56 0,-52 6,-66 C30,-46 30,-12 16,0Z" fill="url(#gFlame)"/>
+          <path class="fl" style="animation-delay:.2s" d="M-8,0 C-20,-6 -18,-26 -6,-38 C-2,-28 6,-26 8,-18 C10,-8 4,-2 -2,0Z" fill="#fff3b0" opacity=".9"/>
+        </g></g>
+        <ellipse cx="200" cy="300" rx="42" ry="10" fill="#3a2a22"/>
+        <ellipse id="water" cx="200" cy="302" rx="36" ry="7" fill="#7ec8ee"/>
+        <g id="wolfin" style="transform:translate(200px,-130px) scale(.55)">
+          <g id="wolfinner"></g>
+          <circle id="wolfring" class="ringx" cx="-4" cy="-100" r="80"/>
+          <rect id="wolfinhit" x="-70" y="-185" width="150" height="195" fill="rgba(0,0,0,0)" style="cursor:pointer"/>
+        </g>
+        <path d="M158,300 Q200,320 242,300 V322 Q242,354 200,354 Q158,354 158,322Z" fill="#4a4f5a"/>
+        <rect x="168" y="314" width="10" height="28" rx="5" fill="rgba(255,255,255,.2)"/>
+        <path d="M156,300 Q200,320 244,300" fill="none" stroke="#7b8494" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="153" cy="311" r="6" fill="#4a4f5a"/><circle cx="247" cy="311" r="6" fill="#4a4f5a"/>
+        <g id="bubs" pointer-events="none">
+          <circle class="bub lv" data-lv="1" cx="186" cy="303" r="4" fill="#fff" opacity=".9"/>
+          <circle class="bub lv" data-lv="1" cx="212" cy="302" r="3.4" fill="#fff" opacity=".9" style="animation-delay:.45s"/>
+          <circle class="bub lv" data-lv="2" cx="199" cy="305" r="4.6" fill="#fff" opacity=".9" style="animation-delay:.2s"/>
+          <circle class="bub lv" data-lv="2" cx="224" cy="304" r="3.2" fill="#fff" opacity=".9" style="animation-delay:.7s"/>
+          <circle class="bub lv" data-lv="3" cx="176" cy="304" r="3.4" fill="#fff" opacity=".9" style="animation-delay:.3s"/>
+          <circle class="bub lv" data-lv="3" cx="205" cy="303" r="5" fill="#fff" opacity=".9" style="animation-delay:.6s"/>
+          <circle class="bub lv" data-lv="3" cx="190" cy="305" r="3" fill="#fff" opacity=".9" style="animation-delay:.9s"/>
+        </g>
+        <g pointer-events="none" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+          <g transform="translate(180 290)"><path class="steam lv" data-lv="2" d="M0,0 q-7,-8 0,-16 q7,-8 0,-16"/></g>
+          <g transform="translate(204 288)"><path class="steam lv" data-lv="2" style="animation-delay:.7s" d="M0,0 q-7,-8 0,-16 q7,-8 0,-16"/></g>
+          <g transform="translate(224 290)"><path class="steam lv" data-lv="3" style="animation-delay:1.2s" d="M0,0 q-7,-8 0,-16 q7,-8 0,-16"/></g>
+        </g>
+        <g id="splash" transform="translate(200 300)" pointer-events="none"></g>
+        <circle id="potring" class="ringx" cx="200" cy="322" r="66"/>
+        <rect id="pothit" x="146" y="280" width="108" height="80" fill="rgba(0,0,0,0)" style="cursor:pointer"/>
+      </g>
+      <rect id="slot" class="slot" x="108" y="364" width="184" height="36" rx="6"/>
+      <g id="pigsfinal"></g>
+      <g id="items"></g>
+      <g id="hint"><circle r="26" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/><circle r="15" fill="#fff" opacity=".9"/></g>
+
+      <g transform="translate(345 400) scale(.85)">
+        <g id="wolfmove" class="wolfmove">
+          <circle class="ring" cx="-4" cy="-100" r="80" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="10 10" pointer-events="none"/>
+          <g id="wolf" class="wolfg">
+            <ellipse cx="0" cy="0" rx="46" ry="7" fill="rgba(0,0,0,.15)"/>
+            <path d="M26,-62 C66,-88 86,-46 56,-22 C50,-38 38,-42 26,-42 Z" fill="url(#gWolf)"/>
+            <path d="M54,-30 C70,-34 80,-52 68,-68 C80,-56 82,-38 54,-30Z" fill="#e3e7ee"/>
+            <rect x="-26" y="-30" width="20" height="30" rx="10" fill="#5d6572"/>
+            <rect x="8" y="-30" width="20" height="30" rx="10" fill="#5d6572"/>
+            <ellipse cx="-18" cy="-3" rx="15" ry="8" fill="#4f5663"/>
+            <ellipse cx="18" cy="-3" rx="15" ry="8" fill="#4f5663"/>
+            <ellipse cx="0" cy="-66" rx="40" ry="48" fill="url(#gWolf)"/>
+            <ellipse cx="-6" cy="-58" rx="26" ry="36" fill="#e3e7ee"/>
+            <path d="M-30,-78 q-22,14 -10,36" stroke="#5d6572" stroke-width="12" stroke-linecap="round" fill="none"/>
+            <circle cx="-42" cy="-40" r="8" fill="#4f5663"/>
+            <circle cx="-4" cy="-122" r="32" fill="url(#gWolf)"/>
+            <path d="M-30,-138 Q-42,-176 -8,-152 Q-16,-142 -30,-138Z" fill="#5d6572"/>
+            <path d="M-28,-143 Q-35,-165 -15,-152Z" fill="#f0b9c0"/>
+            <path d="M12,-150 Q34,-180 34,-138 Q24,-142 12,-150Z" fill="#5d6572"/>
+            <path d="M16,-148 Q30,-166 29,-143Z" fill="#f0b9c0"/>
+            <ellipse cx="-30" cy="-112" rx="23" ry="16" fill="#e3e7ee"/>
+            <circle class="puff" cx="-20" cy="-108" r="15" fill="#e3e7ee"/>
+            <ellipse cx="-49" cy="-118" rx="7.5" ry="5.5" fill="var(--ink)"/><circle cx="-51" cy="-120" r="1.8" fill="#fff"/>
+            <ellipse cx="-14" cy="-129" rx="8.5" ry="9.5" fill="#fff"/><circle cx="-16.5" cy="-128" r="4.6" fill="var(--ink)"/><circle cx="-18" cy="-130" r="1.6" fill="#fff"/>
+            <ellipse cx="8" cy="-129" rx="8.5" ry="9.5" fill="#fff"/><circle cx="5.5" cy="-128" r="4.6" fill="var(--ink)"/><circle cx="4" cy="-130" r="1.6" fill="#fff"/>
+            <path d="M-26,-142 L-8,-137 M16,-142 L2,-137" stroke="var(--ink)" stroke-width="3.6" stroke-linecap="round"/>
+            <path class="m-closed" d="M-50,-106 q12,8 26,0" stroke="var(--ink)" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+            <g class="m-open"><ellipse cx="-40" cy="-104" rx="10" ry="12" fill="var(--ink)"/><ellipse cx="-40" cy="-98" rx="6" ry="4.5" fill="#e57a8d"/></g>
+          </g>
+          <rect id="wolfhit" x="-70" y="-185" width="150" height="195" fill="rgba(0,0,0,0)"/>
+        </g>
+      </g>
+
+      <g id="wind" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" pointer-events="none">
+        <path class="w" style="animation-delay:0s" d="M214 292 q15 -12 30 0 t30 0 t30 0"/>
+        <path class="w" style="animation-delay:.08s" d="M222 310 q15 -12 30 0 t30 0 t30 0"/>
+        <path class="w" style="animation-delay:.16s" d="M212 328 q15 -12 30 0 t30 0 t30 0"/>
+        <path class="w" style="animation-delay:.24s" d="M224 346 q15 -12 30 0 t30 0 t30 0"/>
+        <path class="w" style="animation-delay:.32s" d="M216 364 q15 -12 30 0 t30 0 t30 0"/>
+      </g>
+      <g id="fx" pointer-events="none"></g>
+    </svg>
+  </main>
+
+  <section class="bottom gut">
+    <p id="say" aria-live="polite"></p>
+    <div id="pips" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <button id="go" class="big" type="button" style="visibility:hidden">Soprar!</button>
+  </section>
+</div>
+
+<div id="intro" class="gut">
+  <svg viewBox="0 0 320 130" aria-hidden="true" id="introPigs"></svg>
+  <h1>Os 3 Porquinhos</h1>
+  <p>Uma história para ouvir e brincar. Ajude os porquinhos a construir suas casas!</p>
+  <button id="play" class="big" type="button">Contar a história</button>
+  <small>Aumente o som do celular para ouvir.</small>
+  <button id="vozBtn" class="skip" type="button">Voz e gravação</button>
+</div>
+
+<div id="voz" hidden>
+  <div class="vzbar"><h2>Voz da história</h2><button id="vzClose" class="skip" type="button">Fechar</button></div>
+  <p class="vzhelp">Grave a sua voz contando cada trecho e o jogo passa a usar ela no lugar da voz do celular. As gravações ficam salvas só neste aparelho. Os trechos sem gravação continuam com a voz do celular.</p>
+  <div id="vzMsg" role="status"></div>
+  <div class="vzsec"><label for="vzSel"><b>Voz do celular</b></label><select id="vzSel"></select><button id="vzTest" class="skip" type="button">Ouvir um teste</button></div>
+  <label class="vzsw"><input type="checkbox" id="vzUse" checked> Usar as minhas gravações</label>
+  <div class="vzsec"><button id="vzExp" class="skip" type="button">Preparar arquivo das gravações</button><button id="vzShare" class="skip" type="button" hidden>Salvar ou enviar o arquivo</button></div>
+  <div id="vzCount"></div>
+  <div id="vzList"></div>
+</div>
+
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  var NS='http://www.w3.org/2000/svg';
+  var svg=$('#scene'), house=$('#house'), pigmove=$('#pigmove'), pigmain=$('#pigmain'),
+      wolfmove=$('#wolfmove'), wolf=$('#wolf'), wind=$('#wind'), fx=$('#fx'), finals=$('#pigsfinal'),
+      items=$('#items'), slot=$('#slot'), hint=$('#hint'), btn=$('#go'), sayEl=$('#say'), skipBtn=$('#skip'),
+      pips=document.querySelectorAll('#pips span'), dots=document.querySelectorAll('#dots i');
+  var wait=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+
+  /* ---------- a história ---------- */
+  var PLURAL_WOLF=[
+    ['Toc, toc, toc! O lobo mau chegou de novo.','n'],
+    ['Porquinhos, porquinhos, deixem eu entrar!','w'],
+    ['Não, não, não! Nós não deixamos!','p'],
+    ['Então eu vou soprar, soprar, e a casa de vocês derrubar!','w']
+  ];
+  var CH=[
+    {type:'straw', label:'Casa de palha', pig:'#4f9de0', hp:1,
+     intro:['O primeiro porquinho era preguiçoso e queria terminar logo. Ele decidiu fazer uma casa de palha.'],
+     prompt:'Ajude ele! Arraste a palha até o lugar tracejado.',
+     built:['Prontinho! A casa de palha ganhou um telhado.','O porquinho entrou e fechou a porta.'],
+     wolfScript:[
+       ['De repente... toc, toc, toc! Era o lobo mau.','n'],
+       ['Porquinho, porquinho, deixa eu entrar!','w'],
+       ['Não, não, não! Eu não deixo!','p'],
+       ['Então eu vou soprar, soprar, e a sua casa derrubar!','w']],
+     survive:[],
+     fall:['Fuuuu! A casa de palha voou pelos ares!','O porquinho saiu correndo para a casa do irmão.']},
+    {type:'sticks', label:'Casa de gravetos', pig:'#58b368', hp:2,
+     intro:['O segundo porquinho achou que gravetos seriam mais fortes. Ele quis fazer uma casa de gravetos.'],
+     prompt:'Arraste os gravetos até o lugar tracejado.',
+     built:['Pronto! A casa de gravetos ficou bonita.','Os dois porquinhos entraram e fecharam a porta.'],
+     wolfScript:PLURAL_WOLF,
+     survive:['Fuuuu! A casa balançou, mas ainda não caiu! Sopra de novo!'],
+     fall:['Fuuuuu! Os gravetos saíram voando!','Os dois porquinhos saíram correndo para a casa do irmão mais velho.']},
+    {type:'bricks', label:'Casa de tijolos', pig:'#f08a3c', hp:3,
+     intro:['O terceiro porquinho era o mais esperto e trabalhava com muito capricho. Ele quis fazer uma casa de tijolos.'],
+     prompt:'Arraste os tijolos até o lugar tracejado.',
+     built:['Que casa linda! Forte, forte, forte.','Os três porquinhos entraram e fecharam a porta.'],
+     wolfScript:[
+       ['O lobo mau chegou mais uma vez.','n'],
+       ['Porquinhos, porquinhos, deixem eu entrar!','w'],
+       ['Não, não, não! Nós não deixamos!','p'],
+       ['Então eu vou soprar, soprar, e a casa de vocês derrubar!','w']],
+     survive:['Fuuuu! Nada aconteceu. Essa casa é forte! Sopra de novo!','Fuuuuu! Nem se mexeu! Tente mais uma vez!'],
+     fall:['O lobo ficou tão cansado que foi embora correndo, e nunca mais voltou.']}
+  ];
+  var PRAISE=['Isso!','Muito bem!','Que legal!','Isso mesmo!'];
+  var VOICE={n:{rate:.88,pitch:1}, w:{rate:.8,pitch:.55}, p:{rate:.95,pitch:1.45}};
+
+  var lv=-1,taps=0,blows=0,phase='idle',soundOn=true,locked=false,misses=0;
+  var placedDone=null, blowTrigger=null, curFin=null, drag=null, firstHome=[70,448];
+  var pigTrigger=null, potTrigger=null, wolfInTrigger=null, byeTrigger=null, byeLeft=3;
+  var fire=0, boil=0, fireMode=false;
+  var zone={x1:90,x2:310,y1:150,y2:432};
+  var inside=$('#inside'), logsG=$('#logs'), flames=$('#flames'), water=$('#water'), wolfIn=$('#wolfin');
+  var wc=wolf.cloneNode(true); wc.removeAttribute('id'); wc.setAttribute('class','wolfg'); $('#wolfinner').appendChild(wc);
+
+  /* ---------- desenhos ---------- */
+  function pigMarkup(c){
+    var k={'#4f9de0':0,'#58b368':1,'#f08a3c':2}[c]; if(k===undefined) k=0;
+    var hat=[
+      '<ellipse cx="0" cy="-85" rx="35" ry="8" fill="#e8b93c"/><path d="M-20,-85 Q-20,-108 0,-108 Q20,-108 20,-85Z" fill="#f2c94c"/><rect x="-20" y="-94" width="40" height="8" rx="4" fill="#d9534f"/>',
+      '<path d="M-25,-84 Q-25,-110 0,-110 Q25,-110 25,-84Z" fill="#3f9d5a"/><path d="M14,-86 q24,-4 30,6 q-14,5 -32,1Z" fill="#2f7d45"/><circle cx="0" cy="-111" r="4.5" fill="#2f7d45"/>',
+      '<path d="M-28,-82 Q-28,-112 0,-112 Q28,-112 28,-82Z" fill="#ffb02e"/><rect x="-33" y="-86" width="66" height="9" rx="4.5" fill="#f0951a"/><rect x="-5" y="-114" width="10" height="18" rx="5" fill="#ffd36b"/>'
+    ][k];
+    return '<ellipse cx="0" cy="0" rx="38" ry="6" fill="rgba(0,0,0,.14)"/>'
+    +'<path d="M30,-28 q16,-4 12,-17 q-4,-9 -11,0" fill="none" stroke="var(--pig-d)" stroke-width="4" stroke-linecap="round"/>'
+    +'<ellipse cx="-15" cy="-6" rx="12" ry="10" fill="var(--pig-d)"/><ellipse cx="15" cy="-6" rx="12" ry="10" fill="var(--pig-d)"/>'
+    +'<ellipse cx="-15" cy="-2" rx="9" ry="4.5" fill="#c96a82"/><ellipse cx="15" cy="-2" rx="9" ry="4.5" fill="#c96a82"/>'
+    +'<ellipse cx="0" cy="-36" rx="35" ry="30" fill="url(#gPig)"/>'
+    +'<ellipse cx="-34" cy="-34" rx="8" ry="13" fill="var(--pig)" transform="rotate(12 -34 -34)"/><ellipse cx="34" cy="-34" rx="8" ry="13" fill="var(--pig)" transform="rotate(-12 34 -34)"/>'
+    +'<path d="M-24,-34 h48 q4,0 4,6 v8 q0,14 -14,14 h-28 q-14,0 -14,-14 v-8 q0,-6 4,-6z" fill="'+c+'"/>'
+    +'<rect x="-17" y="-56" width="9" height="26" rx="4.5" fill="'+c+'"/><rect x="8" y="-56" width="9" height="26" rx="4.5" fill="'+c+'"/>'
+    +'<circle cx="-12.5" cy="-37" r="3.4" fill="#ffe27a"/><circle cx="12.5" cy="-37" r="3.4" fill="#ffe27a"/>'
+    +'<rect x="-9" y="-24" width="18" height="11" rx="5" fill="rgba(255,255,255,.3)"/>'
+    +'<circle cx="-25" cy="-74" r="10" fill="var(--pig-d)"/><circle cx="-25" cy="-74" r="5.5" fill="#f9bfcb"/>'
+    +'<circle cx="25" cy="-74" r="10" fill="var(--pig-d)"/><circle cx="25" cy="-74" r="5.5" fill="#f9bfcb"/>'
+    +'<circle cx="0" cy="-64" r="27" fill="url(#gPig)"/>'
+    +'<circle cx="-17" cy="-56" r="5.5" fill="#f27d97" opacity=".5"/><circle cx="17" cy="-56" r="5.5" fill="#f27d97" opacity=".5"/>'
+    +'<ellipse cx="-9" cy="-69" rx="4.2" ry="5.4" fill="var(--ink)"/><ellipse cx="9" cy="-69" rx="4.2" ry="5.4" fill="var(--ink)"/>'
+    +'<circle cx="-7.8" cy="-71" r="1.7" fill="#fff"/><circle cx="10.2" cy="-71" r="1.7" fill="#fff"/>'
+    +'<ellipse cx="0" cy="-57" rx="12.5" ry="9" fill="#f2899f"/>'
+    +'<ellipse cx="-4.6" cy="-57" rx="2" ry="3" fill="#b8556e"/><ellipse cx="4.6" cy="-57" rx="2" ry="3" fill="#b8556e"/>'
+    +'<path d="M-8,-46 q8,7 16,0" stroke="var(--ink)" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+    +hat;
+  }
+  function rowSVG(t,i){
+    var y=400-36*(i+1), s='', x, k;
+    if(t==='straw'){
+      s+='<rect x="106" y="'+y+'" width="188" height="38" rx="8" fill="var(--straw)"/>';
+      s+='<rect x="114" y="'+(y+4)+'" width="172" height="6" rx="3" fill="rgba(255,255,255,.38)"/>';
+      for(x=114;x<288;x+=9){ s+='<path d="M'+x+' '+(y+34)+' q'+(i%2?3:-3)+' -14 '+(i%2?6:-6)+' -26" stroke="var(--straw-d)" stroke-width="2.4" stroke-linecap="round" fill="none"/>'; }
+      s+='<path d="M106 '+(y+10)+' l-7 -3 M106 '+(y+24)+' l-8 2 M294 '+(y+10)+' l7 -3 M294 '+(y+24)+' l8 2" stroke="var(--straw)" stroke-width="3.5" stroke-linecap="round"/>';
+    } else if(t==='sticks'){
+      s+='<rect x="100" y="'+(y+2)+'" width="200" height="34" rx="17" fill="var(--wood)"/>';
+      s+='<rect x="118" y="'+(y+6)+'" width="164" height="6" rx="3" fill="rgba(255,255,255,.24)"/>';
+      s+='<circle cx="117" cy="'+(y+19)+'" r="12" fill="var(--wood-d)"/><circle cx="117" cy="'+(y+19)+'" r="7.5" fill="var(--wood)"/><circle cx="117" cy="'+(y+19)+'" r="3" fill="var(--wood-d)"/>';
+      s+='<circle cx="283" cy="'+(y+19)+'" r="12" fill="var(--wood-d)"/><circle cx="283" cy="'+(y+19)+'" r="7.5" fill="var(--wood)"/><circle cx="283" cy="'+(y+19)+'" r="3" fill="var(--wood-d)"/>';
+      s+='<ellipse cx="'+(150+(i%3)*34)+'" cy="'+(y+22)+'" rx="6" ry="4" fill="var(--wood-d)" opacity=".45"/>';
+      s+='<path d="M170 '+(y+12)+' h40 M222 '+(y+27)+' h44" stroke="var(--wood-d)" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>';
+    } else {
+      var off=i%2?-22.5:0;
+      s+='<g clip-path="url(#wall)">';
+      for(k=0;k<5;k++){
+        var f=((i*3+k)%3===0)?'var(--brick-d)':'var(--brick)', bx=110+off+k*45;
+        s+='<rect x="'+bx+'" y="'+y+'" width="45" height="36" rx="7" fill="'+f+'" stroke="var(--mortar)" stroke-width="3"/>';
+        s+='<rect x="'+(bx+7)+'" y="'+(y+6)+'" width="31" height="5" rx="2.5" fill="rgba(255,255,255,.2)"/>';
+      }
+      s+='</g>';
+    }
+    return s;
+  }
+  function roofSVG(t){
+    var fill={straw:'#e0ad2f',sticks:'#7e5230',bricks:'#8c4234'}[t], s='', y;
+    if(t==='bricks') s+='<rect x="246" y="146" width="28" height="64" rx="4" fill="var(--brick)" stroke="var(--mortar)" stroke-width="3"/><rect x="241" y="138" width="38" height="14" rx="6" fill="var(--brick-d)"/><g fill="#fff" opacity=".85"><circle cx="262" cy="124" r="7"/><circle cx="270" cy="108" r="9"/><circle cx="282" cy="90" r="11"/></g>';
+    s+='<polygon points="98,224 302,224 200,142" fill="'+fill+'" stroke="'+fill+'" stroke-width="14" stroke-linejoin="round"/>';
+    s+='<g clip-path="url(#roofclip)" stroke="rgba(0,0,0,.16)" stroke-width="3" fill="none" stroke-linecap="round">';
+    for(y=158;y<222;y+=15) s+='<path d="M80 '+y+' H320"/>';
+    s+='</g>';
+    s+='<circle cx="200" cy="194" r="15" fill="var(--sky2)" stroke="var(--ink)" stroke-width="3.5"/><path d="M200 179 v30 M185 194 h30" stroke="var(--ink)" stroke-width="2.5"/>';
+    return s;
+  }
+  function detailSVG(t){
+    var door={straw:'#b77f1d',sticks:'#5e3a20',bricks:'#5b3a2a'}[t];
+    return '<path d="M178,400 v-42 q0,-24 22,-24 q22,0 22,24 v42z" fill="'+door+'"/>'
+      +'<path d="M200,334 v66 M189,346 v54 M211,346 v54" stroke="rgba(0,0,0,.18)" stroke-width="2"/>'
+      +'<circle cx="212" cy="372" r="3.8" fill="#ffe27a"/>'
+      +'<rect x="172" y="398" width="56" height="6" rx="3" fill="rgba(0,0,0,.15)"/>'
+      +'<rect x="126" y="258" width="38" height="34" rx="9" fill="#fff3c4" stroke="var(--ink)" stroke-width="3.5"/>'
+      +'<rect x="236" y="258" width="38" height="34" rx="9" fill="#fff3c4" stroke="var(--ink)" stroke-width="3.5"/>'
+      +'<path d="M145 258 v34 M126 275 h38 M255 258 v34 M236 275 h38" stroke="var(--ink)" stroke-width="2.5"/>'
+      +'<rect x="122" y="291" width="46" height="7" rx="3.5" fill="#7a4a2a"/><rect x="232" y="291" width="46" height="7" rx="3.5" fill="#7a4a2a"/>'
+      +'<g fill="#ff7a93"><circle cx="132" cy="288" r="3.4"/><circle cx="145" cy="287" r="3.4"/><circle cx="158" cy="288" r="3.4"/><circle cx="242" cy="288" r="3.4"/><circle cx="255" cy="287" r="3.4"/><circle cx="268" cy="288" r="3.4"/></g>';
+  }
+  function itemMarkup(t,rot){
+    var s='<g transform="rotate('+rot.toFixed(1)+')"><rect x="-60" y="-34" width="120" height="68" fill="rgba(0,0,0,0)"/><ellipse cx="0" cy="27" rx="44" ry="6" fill="rgba(0,0,0,.14)"/>', x;
+    if(t==='straw'){
+      s+='<path d="M-46 -6 l-10 -6 M-46 6 l-11 3 M46 -6 l10 -6 M46 6 l11 3" stroke="var(--straw)" stroke-width="3.5" stroke-linecap="round"/>';
+      s+='<rect x="-46" y="-24" width="92" height="48" rx="24" fill="var(--straw)"/>';
+      s+='<rect x="-34" y="-18" width="62" height="7" rx="3.5" fill="rgba(255,255,255,.4)"/>';
+      for(x=-34;x<=34;x+=11) s+='<path d="M'+x+' 16 q3 -14 5 -28" stroke="var(--straw-d)" stroke-width="2.5" stroke-linecap="round" fill="none"/>';
+      s+='<rect x="-7" y="-26" width="14" height="52" rx="7" fill="#c8443c"/>';
+    } else if(t==='sticks'){
+      s+='<path d="M14 -14 l9 -13 M30 -14 l3 -12" stroke="var(--wood-d)" stroke-width="4" stroke-linecap="round"/>';
+      s+='<rect x="-46" y="-16" width="92" height="32" rx="16" fill="var(--wood)"/>';
+      s+='<rect x="-30" y="-12" width="66" height="5" rx="2.5" fill="rgba(255,255,255,.24)"/>';
+      s+='<circle cx="-32" cy="0" r="11" fill="var(--wood-d)"/><circle cx="-32" cy="0" r="6.5" fill="var(--wood)"/><circle cx="-32" cy="0" r="2.6" fill="var(--wood-d)"/>';
+      s+='<path d="M-8 5 h32 M4 -2 h26" stroke="var(--wood-d)" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>';
+    } else {
+      s+='<rect x="-36" y="-20" width="72" height="40" rx="9" fill="var(--brick)" stroke="var(--mortar)" stroke-width="3"/>';
+      s+='<rect x="-26" y="-14" width="46" height="6" rx="3" fill="rgba(255,255,255,.22)"/>';
+      s+='<circle cx="-14" cy="5" r="4.5" fill="var(--brick-d)"/><circle cx="14" cy="5" r="4.5" fill="var(--brick-d)"/>';
+    }
+    return s+'</g>';
+  }
+
+  /* ---------- som e voz ---------- */
+  var ac=null, voice=null;
+  function audio(){
+    if(!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ ac=null; } }
+    if(ac && ac.state==='suspended'){ try{ ac.resume(); }catch(e){} }
+    return ac;
+  }
+  function tone(f,t0,d,type,vol,fEnd){
+    var a=soundOn&&audio(); if(!a) return;
+    try{
+      var o=a.createOscillator(), g=a.createGain(), t=a.currentTime+t0;
+      o.type=type||'sine'; o.frequency.setValueAtTime(f,t);
+      if(fEnd) o.frequency.exponentialRampToValueAtTime(fEnd,t+d);
+      g.gain.setValueAtTime(vol||.15,t); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+d+.02);
+    }catch(e){}
+  }
+  function whoosh(){
+    var a=soundOn&&audio(); if(!a) return;
+    try{
+      var n=a.sampleRate, b=a.createBuffer(1,n,a.sampleRate), d=b.getChannelData(0), i;
+      for(i=0;i<n;i++) d[i]=Math.random()*2-1;
+      var s=a.createBufferSource(); s.buffer=b;
+      var f=a.createBiquadFilter(); f.type='bandpass'; f.Q.value=.8;
+      var t=a.currentTime; f.frequency.setValueAtTime(500,t); f.frequency.linearRampToValueAtTime(1400,t+.5); f.frequency.linearRampToValueAtTime(600,t+.9);
+      var g=a.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.35,t+.3); g.gain.linearRampToValueAtTime(.0001,t+.9);
+      s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); s.stop(t+.95);
+    }catch(e){}
+  }
+  var sfx={
+    pop:function(n){ tone(420+n*70,0,.14,'triangle',.2); },
+    pick:function(){ tone(600,0,.08,'sine',.12); },
+    oink:function(){ tone(300,0,.12,'square',.07,200); tone(260,.13,.1,'square',.06,180); },
+    knock:function(){ tone(150,0,.15,'square',.08); tone(130,.25,.15,'square',.08); tone(150,.5,.15,'square',.08); },
+    fall:function(){ tone(320,0,.7,'sawtooth',.09,60); },
+    win:function(){ [523,659,784,1047,1319].forEach(function(f,i){ tone(f,i*.14,.3,'triangle',.18); }); }
+  };
+
+  /* escolhe a voz em português mais natural que o aparelho tiver */
+  function pickVoice(){
+    try{
+      var vs=(window.speechSynthesis.getVoices()||[]).filter(function(v){ return /^pt/i.test(v.lang); });
+      var best=null, bestScore=-1;
+      vs.forEach(function(v){
+        var s=0, n=v.name||'';
+        if(/pt[-_]BR/i.test(v.lang)) s+=10;
+        if(/natural|neural|premium|enhanced|aprimorad|online/i.test(n)) s+=8;
+        if(/Luciana|Francisca|Vit[oó]ria|Camila|Thalita|Fernanda|Raquel/i.test(n)) s+=5;
+        if(/Google/i.test(n)) s+=3;
+        if(s>bestScore){ bestScore=s; best=v; }
+      });
+      voice=savedVoice(vs)||best;
+    }catch(e){}
+  }
+  try{ if(window.speechSynthesis){ window.speechSynthesis.onvoiceschanged=pickVoice; pickVoice(); } }catch(e){}
+
+  function canSpeak(){ return soundOn && ('speechSynthesis' in window) && typeof SpeechSynthesisUtterance!=='undefined'; }
+  function say(t){ sayEl.textContent=t; }
+  function newUtt(text,who){
+    var o=VOICE[who||'n'], u=new SpeechSynthesisUtterance(text);
+    u.lang='pt-BR'; if(voice) u.voice=voice; u.rate=o.rate; u.pitch=o.pitch; return u;
+  }
+  /* conta um trecho da história e só continua quando a voz termina */
+  function narrate(text,who){
+    if(window.__reg) window.__reg(text,who);
+    say(text);
+    skipBtn.style.visibility='visible';
+    return new Promise(function(res){
+      var done=false;
+      function fin(){ if(done) return; done=true; curFin=null; skipBtn.style.visibility='hidden'; res(); }
+      curFin=fin;
+      if(playRec(text,fin)) return;
+      var est=Math.max(1700,text.length*75);
+      if(canSpeak()){
+        try{
+          var ss=window.speechSynthesis;
+          ss.cancel();
+          var parts=text.match(/[^.!?…]+[.!?…]*/g)||[text];
+          setTimeout(function(){
+            if(done) return;
+            parts.forEach(function(p,i){
+              var u=newUtt(p.trim(),who);
+              if(i===parts.length-1) u.onend=function(){ setTimeout(fin,450); };
+              u.onerror=function(ev){ if(ev&&(ev.error==='canceled'||ev.error==='interrupted')) return; setTimeout(fin,est); };
+              ss.speak(u);
+            });
+          },80);
+          setTimeout(fin,est+5000);
+        }catch(e){ setTimeout(fin,est); }
+      } else setTimeout(fin,est);
+    });
+  }
+  /* frase curta de incentivo, sem esperar */
+  function cheer(text){
+    if(window.__reg) window.__reg(text,'n');
+    say(text);
+    if(playRec(text,null)) return;
+    if(!canSpeak()) return;
+    try{ var ss=window.speechSynthesis; ss.cancel(); setTimeout(function(){ ss.speak(newUtt(text,'n')); },60); }catch(e){}
+  }
+
+  /* ---------- interface ---------- */
+  function setBtn(label,show){ btn.textContent=label; btn.style.visibility=show===false?'hidden':'visible'; }
+  function updatePips(){ pips.forEach(function(p,i){ p.classList.toggle('on',i<taps); }); }
+  function markDots(){
+    dots.forEach(function(d,i){ d.classList.toggle('done',i<lv); d.classList.toggle('now',i===lv); });
+    $('#lvname').textContent=lv<0?'Era uma vez…':CH[lv].label;
+  }
+  function resetEl(el,cls,from){
+    el.style.transition='none'; el.setAttribute('class',cls+' '+from);
+    void el.getBoundingClientRect();
+    el.style.transition=''; el.setAttribute('class',cls);
+  }
+  function retrigger(el,cls){ el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); }
+
+  /* ---------- arrastar as peças ---------- */
+  var HOMES=[[70,448],[200,448],[330,448],[135,494],[265,494]];
+  function toSvg(e){
+    var pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+  function setPos(g,x,y){ g._x=x; g._y=y; g.style.transform='translate('+x+'px,'+y+'px)'; }
+  function inZone(x,y){ return x>=zone.x1 && x<=zone.x2 && y>=zone.y1 && y<=zone.y2; }
+  function slotY(){ return 400-36*(taps+1); }
+  function showSlot(){ slot.setAttribute('x',108); slot.setAttribute('width',184); slot.setAttribute('height',36); slot.setAttribute('y',slotY()); slot.style.display='inline'; slot.classList.remove('hot'); }
+  function hideSlot(){ slot.style.display='none'; hint.classList.remove('on'); }
+  function showHint(){
+    hint.style.setProperty('--x0',firstHome[0]+'px'); hint.style.setProperty('--y0',firstHome[1]+'px');
+    var tg=fireMode?[200,384]:[200,slotY()+18];
+    hint.style.setProperty('--x1',tg[0]+'px'); hint.style.setProperty('--y1',tg[1]+'px');
+    hint.classList.remove('on'); void hint.getBoundingClientRect(); hint.classList.add('on');
+  }
+  function makeItem(t,x,y,rot){
+    var g=document.createElementNS(NS,'g');
+    g.setAttribute('class','item'); g.innerHTML=itemMarkup(t,rot);
+    g._home=[x,y]; setPos(g,x,y);
+    g.addEventListener('pointerdown',onDown);
+    return g;
+  }
+  function spawnItems(t,homes){
+    items.innerHTML='';
+    var order=(homes||HOMES).slice().sort(function(){ return Math.random()-.5; });
+    firstHome=order[0];
+    order.forEach(function(h){ items.appendChild(makeItem(t,h[0],h[1],(Math.random()-.5)*16)); });
+  }
+  function onDown(e){
+    if(phase!=='drag'||locked||drag) return;
+    e.preventDefault();
+    var g=e.currentTarget, p=toSvg(e);
+    items.appendChild(g);
+    try{ g.setPointerCapture(e.pointerId); }catch(err){}
+    drag={g:g, dx:g._x-p.x, dy:g._y-p.y, id:e.pointerId};
+    g.style.transition='none'; hint.classList.remove('on'); sfx.pick();
+  }
+  svg.addEventListener('pointermove',function(e){
+    if(!drag||e.pointerId!==drag.id) return;
+    var p=toSvg(e), x=Math.max(30,Math.min(370,p.x+drag.dx)), y=Math.max(40,Math.min(500,p.y+drag.dy));
+    setPos(drag.g,x,y); slot.classList.toggle('hot',inZone(x,y));
+  });
+  function endDrag(e){
+    if(!drag||e.pointerId!==drag.id) return;
+    var g=drag.g; drag=null; slot.classList.remove('hot');
+    if(inZone(g._x,g._y)) place(g); else springBack(g);
+  }
+  svg.addEventListener('pointerup',endDrag);
+  svg.addEventListener('pointercancel',endDrag);
+  function springBack(g){
+    g.style.transition='transform .45s cubic-bezier(.3,1.5,.5,1)';
+    setPos(g,g._home[0],g._home[1]);
+    misses++;
+    if(misses===2){ cheer('Leve até o lugar tracejado!'); showHint(); }
+  }
+  async function place(g){
+    if(fireMode) return placeLog(g);
+    locked=true; misses=0;
+    g.style.transition='transform .18s ease-out';
+    setPos(g,200,slotY()+18);
+    await wait(190);
+    g.remove();
+    var C=CH[lv];
+    house.insertAdjacentHTML('beforeend','<g class="drop">'+rowSVG(C.type,taps)+'</g>');
+    taps++; updatePips(); sfx.pop(taps);
+    if(taps>=5){ hideSlot(); if(placedDone){ var f=placedDone; placedDone=null; f(); } }
+    else { cheer(PRAISE[(taps-1)%PRAISE.length]); showSlot(); locked=false; }
+  }
+
+  /* ---------- o lobo ---------- */
+  function triggerBlow(){
+    if(phase==='wolf' && blowTrigger){ var f=blowTrigger; blowTrigger=null; f(); }
+  }
+  btn.addEventListener('click',function(){
+    audio();
+    if(phase==='wolf') triggerBlow();
+    else if(phase==='end') story();
+  });
+  $('#wolfhit').addEventListener('click',function(){ audio(); triggerBlow(); });
+
+  function collapse(){
+    sfx.fall();
+    Array.prototype.forEach.call(house.children,function(g,i){
+      g.style.transformBox='fill-box'; g.style.transformOrigin='center';
+      g.style.transition='transform 1.1s ease-in, opacity 1.1s ease-in';
+      var dx=-40-Math.random()*130, dy=20+Math.random()*70, r=(Math.random()-.5)*120;
+      g.style.transitionDelay=(i*0.03)+'s';
+      g.style.transform='translate('+dx+'px,'+dy+'px) rotate('+r+'deg)';
+      g.style.opacity='0';
+    });
+  }
+
+  /* ---------- lareira, panela e chaminé ---------- */
+  function snap(el,cls){ el.style.transition='none'; el.setAttribute('class',cls); void el.getBoundingClientRect(); el.style.transition=''; }
+  function setFlames(n){ flames.style.transform='scale('+[0,.5,.78,1][n]+')'; }
+  function setBoil(n){
+    boil=n;
+    water.setAttribute('fill',['#7ec8ee','#a2d9f1','#cfeaf5','#eef8fc'][n]);
+    inside.querySelectorAll('.lv').forEach(function(el){ el.style.display=(+el.getAttribute('data-lv')<=n)?'inline':'none'; });
+  }
+  function splash(){
+    var h='', i;
+    for(i=0;i<12;i++){
+      h+='<circle class="drp" cx="0" cy="0" r="'+(3+Math.random()*3).toFixed(1)+'" fill="#9fd7ef" style="--dx:'+Math.round((i-5.5)*10+Math.random()*8-4)+'px;--up:'+(-Math.round(36+Math.random()*34))+'px;animation-delay:'+(Math.random()*.1).toFixed(2)+'s"/>';
+    }
+    $('#splash').innerHTML=h;
+  }
+  function resetInside(){
+    fire=0; boil=0; fireMode=false; logsG.innerHTML=''; setFlames(0); setBoil(0);
+    $('#splash').innerHTML='';
+    inside.classList.remove('askpot','askwolf');
+    wolfIn.setAttribute('class','');
+    wolfIn.style.transition='none'; wolfIn.style.transform='translate(200px,-130px) scale(.55)';
+    void wolfIn.getBoundingClientRect(); wolfIn.style.transition='';
+    wc.classList.remove('yell'); wc.style.animation='';
+  }
+  async function placeLog(g){
+    locked=true; misses=0;
+    g.style.transition='transform .18s ease-out';
+    setPos(g,200,384);
+    await wait(190);
+    g.remove();
+    var P=[[176,392,-5],[224,392,5],[200,376,0]][fire];
+    logsG.insertAdjacentHTML('beforeend','<g transform="translate('+P[0]+' '+P[1]+') scale(.6)"><g class="drop">'+itemMarkup('sticks',P[2])+'</g></g>');
+    fire++; setFlames(fire); taps=fire; updatePips(); sfx.pop(fire+2);
+    if(fire>=3){ hideSlot(); if(placedDone){ var f=placedDone; placedDone=null; f(); } }
+    else { cheer(PRAISE[fire-1]); locked=false; }
+  }
+  function potTap(){
+    if(phase!=='pot'||boil>=3) return;
+    audio(); setBoil(boil+1); taps=3+boil; updatePips(); sfx.pop(boil+3);
+    cheer(['Está esquentando!','Quase fervendo!','Fervendo!'][boil-1]);
+    if(boil>=3 && potTrigger){ var f=potTrigger; potTrigger=null; f(); }
+  }
+  $('#pothit').addEventListener('click',potTap);
+  $('#wolfinhit').addEventListener('click',function(){
+    if(phase==='wolfin' && wolfInTrigger){ audio(); var f=wolfInTrigger; wolfInTrigger=null; f(); }
+  });
+  $('#pighit').addEventListener('click',function(){
+    if(phase==='pigtap' && pigTrigger){ audio(); var f=pigTrigger; pigTrigger=null; f(); }
+  });
+
+  async function chimneyFinale(){
+    phase='tell'; wolfmove.classList.remove('ask');
+    await narrate('Soprou, soprou, soprou... e a casa de tijolos nem se mexeu!');
+    await narrate('O lobo ficou furioso, mas teve uma ideia.');
+    await narrate('Vou subir no telhado e descer pela chaminé!','w');
+    wolfmove.classList.add('roof'); sfx.knock();
+    await narrate('Lá dentro, os porquinhos ouviram passos no telhado.');
+
+    /* entra na casa */
+    resetInside(); taps=0; updatePips();
+    $('#lvname').textContent='A chaminé';
+    svg.classList.add('in'); inside.classList.add('on');
+    await narrate('Mas o terceiro porquinho era muito esperto. Rápido! Vamos acender a lareira e ferver uma panela de água!');
+
+    /* 1. lenha na lareira */
+    fireMode=true; zone={x1:110,x2:290,y1:300,y2:450};
+    phase='drag'; locked=false; misses=0;
+    spawnItems('sticks',[[110,498],[200,498],[290,498]]);
+    slot.setAttribute('x',150); slot.setAttribute('y',362); slot.setAttribute('width',100); slot.setAttribute('height',36);
+    slot.style.display='inline'; slot.classList.remove('hot');
+    showHint();
+    var logsDone=new Promise(function(r){ placedDone=r; });
+    await narrate('Arraste a lenha até a lareira.');
+    await logsDone;
+    fireMode=false; zone={x1:90,x2:310,y1:150,y2:432}; phase='tell';
+    await narrate('Que fogo quentinho! Agora a água precisa ferver.');
+
+    /* 2. esquentar a panela */
+    var hot=new Promise(function(r){ potTrigger=r; });
+    inside.classList.add('askpot'); phase='pot';
+    await narrate('Toque na panela para a água esquentar!');
+    await hot;
+    inside.classList.remove('askpot'); phase='tell';
+    await narrate('A água está fervendo e borbulhando!');
+
+    /* 3. o lobo desce pela chaminé */
+    var drop=new Promise(function(r){ wolfInTrigger=r; });
+    wolfIn.style.transform='translate(200px,100px) scale(.55)';
+    inside.classList.add('askwolf'); phase='wolfin';
+    await narrate('Olha! O lobo está na chaminé. Toque nele para ele escorregar!');
+    await drop;
+    inside.classList.remove('askwolf'); phase='busy';
+    wolfIn.classList.add('fall'); wolfIn.style.transform='translate(200px,334px) scale(.55)';
+    sfx.fall(); await wait(720);
+    splash(); wc.classList.add('yell'); sfx.pop(8);
+    await narrate('Aaaai! Que quente! Que quente!','w');
+    wolfIn.classList.remove('fall'); wolfIn.classList.add('jump');
+    wolfIn.style.transform='translate(205px,262px) scale(.55)';
+    await wait(380);
+    wolfIn.classList.remove('jump'); wolfIn.classList.add('run');
+    wolfIn.style.transform='translate(520px,492px) scale(-.55,.55)';
+    wc.style.animation='hop .25s ease-in-out infinite';
+    await narrate('O lobo saiu correndo, correndo, e nunca mais voltou.');
+    await narrate('Os porquinhos comemoraram, porque agora estavam salvos!');
+
+    /* volta para o jardim */
+    snap(wolfmove,'wolfmove');
+    svg.classList.remove('in'); inside.classList.remove('on');
+    await wait(700);
+  }
+
+  /* ---------- toques nos porquinhos (tchau e dança) ---------- */
+  function hopPig(g){
+    var inner=g.firstElementChild; if(!inner) return;
+    inner.classList.remove('idle','dance'); void inner.getBoundingClientRect(); inner.classList.add('dance');
+    inner.addEventListener('animationend',function f(){ inner.removeEventListener('animationend',f); inner.classList.remove('dance'); inner.classList.add('idle'); });
+  }
+  finals.addEventListener('click',function(e){
+    var g=e.target.closest?e.target.closest('[data-pig]'):null; if(!g) return;
+    audio();
+    if(phase==='bye'){
+      if(g.getAttribute('data-done')) return;
+      g.setAttribute('data-done','1');
+      g.insertAdjacentHTML('beforeend','<g transform="translate(0 -124)"><path class="heart" d="M0,-6 C-16,-20 -8,-36 0,-26 C8,-36 16,-20 0,-6Z" fill="#ff5d7a"/></g>');
+      hopPig(g); sfx.oink(); byeLeft--;
+      cheer(['Até logo!','Tchau, mamãe!','Tchau!'][byeLeft]||'Tchau!');
+      if(byeLeft<=0 && byeTrigger){ var f=byeTrigger; byeTrigger=null; f(); }
+    } else if(phase==='end'){
+      hopPig(g); sfx.oink();
+    }
+  });
+
+  /* ---------- capítulos ---------- */
+  async function chapter(i){
+    var C=CH[i], k;
+    lv=i; taps=0; blows=0; phase='tell'; locked=false; misses=0;
+    house.innerHTML=''; items.innerHTML=''; finals.innerHTML=''; fx.innerHTML='';
+    house.classList.remove('shake'); wind.classList.remove('on'); wolf.classList.remove('blow');
+    wolfmove.setAttribute('class','wolfmove');
+    pigmain.innerHTML=pigMarkup(C.pig);
+    resetEl(pigmove,'pigmove','away');
+    markDots(); updatePips(); setBtn('',false); hideSlot();
+
+    for(k=0;k<C.intro.length;k++) await narrate(C.intro[k]);
+
+    /* construir: arrastar as peças do chão */
+    phase='drag'; spawnItems(C.type); showSlot(); showHint();
+    var placed=new Promise(function(r){ placedDone=r; });
+    await narrate(C.prompt);
+    await placed;
+
+    /* casa pronta */
+    phase='tell'; locked=true;
+    house.insertAdjacentHTML('beforeend','<g class="drop">'+roofSVG(C.type)+detailSVG(C.type)+'</g>');
+    taps=6; updatePips(); sfx.pop(6); sfx.win();
+    await narrate(C.built[0]);
+    pigmove.classList.add('inside');
+    await narrate(C.built[1]);
+
+    /* o lobo chega */
+    wolfmove.classList.add('in'); sfx.knock();
+    for(k=0;k<C.wolfScript.length;k++) await narrate(C.wolfScript[k][0],C.wolfScript[k][1]);
+    await narrate('Toque no lobo para ele soprar!');
+
+    /* soprar */
+    while(true){
+      phase='wolf'; wolfmove.classList.add('ask'); setBtn('Soprar!');
+      await new Promise(function(r){ blowTrigger=r; });
+      blows++; phase='busy'; wolfmove.classList.remove('ask'); setBtn('',false);
+      retrigger(wolf,'blow'); retrigger(wind,'on'); whoosh();
+      await wait(800);
+      wolf.classList.remove('blow');
+      if(C.type!=='bricks'){
+        if(blows>=C.hp){
+          collapse();
+          await narrate(C.fall[0]);
+          var ptap=new Promise(function(r){ pigTrigger=r; });
+          pigmove.classList.add('ask'); phase='pigtap';
+          await narrate('Toque no porquinho para ele correr!');
+          await ptap;
+          pigmove.classList.remove('ask'); phase='busy';
+          pigmove.classList.remove('inside'); pigmove.classList.add('exit'); sfx.pop(4);
+          await narrate(C.fall[1]);
+          wolfmove.classList.remove('in');
+          await wait(900);
+          return;
+        }
+      } else if(blows>=3){
+        await chimneyFinale();
+        return;
+      }
+      retrigger(house,'shake');
+      await narrate(C.survive[blows-1]);
+      house.classList.remove('shake');
+    }
+  }
+
+  async function ending(){
+    pigmove.classList.add('gone');
+    var h='', xs=[115,200,285], i;
+    for(i=0;i<3;i++){
+      h+='<g data-pig="'+i+'" style="cursor:pointer" transform="translate('+xs[i]+' 472) scale(.8)"><g class="idle" style="animation-delay:'+(i*.2)+'s">'+pigMarkup(CH[i].pig)+'</g></g>';
+    }
+    finals.innerHTML=h;
+    var cols=['#ff5d5d','#ffd54a','#4f9de0','#58b368','#f08a3c','#ffffff'], c='';
+    for(i=0;i<44;i++){
+      c+='<rect class="cf" x="'+Math.round(Math.random()*392)+'" y="0" width="8" height="12" fill="'+cols[i%cols.length]+'" style="--dx:'+Math.round((Math.random()-.5)*60)+'px;--t:'+(2.6+Math.random()*1.6).toFixed(2)+'s;--del:'+(Math.random()*1.4).toFixed(2)+'s"/>';
+    }
+    fx.innerHTML=c;
+    sfx.win();
+    taps=6; updatePips();
+    lv=3; dots.forEach(function(d){ d.classList.add('done'); d.classList.remove('now'); });
+    $('#lvname').textContent='Fim!';
+    await narrate('E os três porquinhos viveram felizes para sempre.');
+    phase='end'; setBtn('Ouvir de novo');
+    await narrate('Fim! Toque nos porquinhos para eles dançarem.');
+  }
+
+  async function story(){
+    /* limpa o palco */
+    lv=-1; taps=0; phase='tell';
+    house.innerHTML=''; items.innerHTML=''; fx.innerHTML=''; hideSlot();
+    snap(wolfmove,'wolfmove'); wind.classList.remove('on');
+    svg.classList.remove('in'); inside.classList.remove('on'); resetInside();
+    pigmove.setAttribute('class','pigmove gone');
+    markDots(); updatePips(); setBtn('',false);
+    var h='', xs=[95,200,305], i;
+    for(i=0;i<3;i++) h+='<g data-pig="'+i+'" style="cursor:pointer" transform="translate('+xs[i]+' 456) scale(.95)"><g class="idle" style="animation-delay:'+(i*.25)+'s">'+pigMarkup(CH[i].pig)+'</g></g>';
+    finals.innerHTML=h;
+
+    await narrate('Era uma vez três porquinhos que moravam juntos na floresta, com a mamãe porquinha.');
+    await narrate('Um dia, a mamãe disse: Vocês já estão grandes! Cada um vai construir a sua casinha.');
+    await narrate('E ela avisou: Cuidado com o lobo mau!');
+    byeLeft=3; phase='bye';
+    var bye=new Promise(function(r){ byeTrigger=r; });
+    await narrate('Antes de ir, os porquinhos querem dar tchau para a mamãe. Toque em cada um deles!');
+    await bye;
+    phase='tell';
+    await narrate('Tchau, mamãe! E lá se foram os três porquinhos para a floresta.');
+    for(i=0;i<3;i++) await chapter(i);
+    await ending();
+  }
+
+  skipBtn.addEventListener('click',function(){
+    stopRec();
+    try{ window.speechSynthesis.cancel(); }catch(e){}
+    if(curFin) curFin();
+  });
+  $('#mute').addEventListener('click',function(){
+    soundOn=!soundOn;
+    this.classList.toggle('off',!soundOn);
+    this.setAttribute('aria-pressed',String(!soundOn));
+    this.setAttribute('aria-label',soundOn?'Som ligado':'Som desligado');
+    if(soundOn) sfx.pop(2);
+    else { stopRec(); try{ window.speechSynthesis.cancel(); }catch(e){} }
+  });
+  $('#play').addEventListener('click',function(){
+    audio(); unlockRec(); sfx.pop(1);
+    $('#intro').hidden=true;
+    story();
+  });
+
+  /* tela inicial: três porquinhos */
+  (function(){
+    var h='', xs=[62,160,258], i;
+    for(i=0;i<3;i++) h+='<g transform="translate('+xs[i]+' 118)"><g class="idle" style="animation-delay:'+(i*.25)+'s">'+pigMarkup(CH[i].pig)+'</g></g>';
+    $('#introPigs').innerHTML=h;
+  })();
+  (function(){
+    var h='', P=[[40,462,0],[94,466,1],[360,462,2]], i;
+    for(i=0;i<3;i++) h+='<g transform="translate('+P[i][0]+' '+P[i][1]+') scale(.7)"><g class="idle" style="animation-delay:'+(i*.3)+'s">'+pigMarkup(CH[P[i][2]].pig)+'</g></g>';
+    $('#inpigs').innerHTML=h;
+    $('#frame').innerHTML=pigMarkup(CH[1].pig);
+  })();
+/* ---------- gravação da voz e escolha de voz ---------- */
+  var LINES=[{"t": "Era uma vez três porquinhos que moravam juntos na floresta, com a mamãe porquinha.", "w": "n"}, {"t": "Um dia, a mamãe disse: Vocês já estão grandes! Cada um vai construir a sua casinha.", "w": "n"}, {"t": "E ela avisou: Cuidado com o lobo mau!", "w": "n"}, {"t": "Antes de ir, os porquinhos querem dar tchau para a mamãe. Toque em cada um deles!", "w": "n"}, {"t": "Tchau!", "w": "n"}, {"t": "Tchau, mamãe!", "w": "n"}, {"t": "Até logo!", "w": "n"}, {"t": "Tchau, mamãe! E lá se foram os três porquinhos para a floresta.", "w": "n"}, {"t": "O primeiro porquinho era preguiçoso e queria terminar logo. Ele decidiu fazer uma casa de palha.", "w": "n"}, {"t": "Ajude ele! Arraste a palha até o lugar tracejado.", "w": "n"}, {"t": "Isso!", "w": "n"}, {"t": "Muito bem!", "w": "n"}, {"t": "Que legal!", "w": "n"}, {"t": "Isso mesmo!", "w": "n"}, {"t": "Prontinho! A casa de palha ganhou um telhado.", "w": "n"}, {"t": "O porquinho entrou e fechou a porta.", "w": "n"}, {"t": "De repente... toc, toc, toc! Era o lobo mau.", "w": "n"}, {"t": "Porquinho, porquinho, deixa eu entrar!", "w": "w"}, {"t": "Não, não, não! Eu não deixo!", "w": "p"}, {"t": "Então eu vou soprar, soprar, e a sua casa derrubar!", "w": "w"}, {"t": "Toque no lobo para ele soprar!", "w": "n"}, {"t": "Fuuuu! A casa de palha voou pelos ares!", "w": "n"}, {"t": "Toque no porquinho para ele correr!", "w": "n"}, {"t": "O porquinho saiu correndo para a casa do irmão.", "w": "n"}, {"t": "O segundo porquinho achou que gravetos seriam mais fortes. Ele quis fazer uma casa de gravetos.", "w": "n"}, {"t": "Arraste os gravetos até o lugar tracejado.", "w": "n"}, {"t": "Pronto! A casa de gravetos ficou bonita.", "w": "n"}, {"t": "Os dois porquinhos entraram e fecharam a porta.", "w": "n"}, {"t": "Toc, toc, toc! O lobo mau chegou de novo.", "w": "n"}, {"t": "Porquinhos, porquinhos, deixem eu entrar!", "w": "w"}, {"t": "Não, não, não! Nós não deixamos!", "w": "p"}, {"t": "Então eu vou soprar, soprar, e a casa de vocês derrubar!", "w": "w"}, {"t": "Fuuuu! A casa balançou, mas ainda não caiu! Sopra de novo!", "w": "n"}, {"t": "Fuuuuu! Os gravetos saíram voando!", "w": "n"}, {"t": "Os dois porquinhos saíram correndo para a casa do irmão mais velho.", "w": "n"}, {"t": "O terceiro porquinho era o mais esperto e trabalhava com muito capricho. Ele quis fazer uma casa de tijolos.", "w": "n"}, {"t": "Arraste os tijolos até o lugar tracejado.", "w": "n"}, {"t": "Que casa linda! Forte, forte, forte.", "w": "n"}, {"t": "Os três porquinhos entraram e fecharam a porta.", "w": "n"}, {"t": "O lobo mau chegou mais uma vez.", "w": "n"}, {"t": "Fuuuu! Nada aconteceu. Essa casa é forte! Sopra de novo!", "w": "n"}, {"t": "Fuuuuu! Nem se mexeu! Tente mais uma vez!", "w": "n"}, {"t": "Soprou, soprou, soprou... e a casa de tijolos nem se mexeu!", "w": "n"}, {"t": "O lobo ficou furioso, mas teve uma ideia.", "w": "n"}, {"t": "Vou subir no telhado e descer pela chaminé!", "w": "w"}, {"t": "Lá dentro, os porquinhos ouviram passos no telhado.", "w": "n"}, {"t": "Mas o terceiro porquinho era muito esperto. Rápido! Vamos acender a lareira e ferver uma panela de água!", "w": "n"}, {"t": "Arraste a lenha até a lareira.", "w": "n"}, {"t": "Que fogo quentinho! Agora a água precisa ferver.", "w": "n"}, {"t": "Toque na panela para a água esquentar!", "w": "n"}, {"t": "Está esquentando!", "w": "n"}, {"t": "Quase fervendo!", "w": "n"}, {"t": "Fervendo!", "w": "n"}, {"t": "A água está fervendo e borbulhando!", "w": "n"}, {"t": "Olha! O lobo está na chaminé. Toque nele para ele escorregar!", "w": "n"}, {"t": "Aaaai! Que quente! Que quente!", "w": "w"}, {"t": "O lobo saiu correndo, correndo, e nunca mais voltou.", "w": "n"}, {"t": "Os porquinhos comemoraram, porque agora estavam salvos!", "w": "n"}, {"t": "E os três porquinhos viveram felizes para sempre.", "w": "n"}, {"t": "Fim! Toque nos porquinhos para eles dançarem.", "w": "n"}, {"t": "Leve até o lugar tracejado!", "w": "n"}];
+  var recUrls={}, useRec=true, recEl=new Audio();
+  var SILENT='data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+  try{ if(localStorage.getItem('ur')==='0'){ useRec=false; $('#vzUse').checked=false; } }catch(e){}
+  function unlockRec(){ try{ recEl.src=SILENT; var p=recEl.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
+  function stopRec(){ try{ recEl.onended=null; recEl.onerror=null; recEl.pause(); }catch(e){} }
+  function playRec(text,fin){
+    if(!useRec||!soundOn||!recUrls[text]) return false;
+    try{
+      try{ window.speechSynthesis.cancel(); }catch(e){}
+      recEl.onended=function(){ recEl.onended=null; if(fin) setTimeout(fin,350); };
+      recEl.onerror=function(){ recEl.onerror=null; if(fin) fin(); };
+      recEl.src=recUrls[text];
+      var p=recEl.play(); if(p&&p.catch) p.catch(function(){ if(fin) fin(); });
+      return true;
+    }catch(e){ return false; }
+  }
+  function savedVoice(vs){
+    try{ var n=localStorage.getItem('pv'); if(!n) return null; for(var i=0;i<vs.length;i++) if(vs[i].name===n) return vs[i]; }catch(e){}
+    return null;
+  }
+  var idb=null;
+  function idbOpen(cb){
+    try{
+      var rq=indexedDB.open('porquinhos',1);
+      rq.onupgradeneeded=function(){ rq.result.createObjectStore('rec'); };
+      rq.onsuccess=function(){ idb=rq.result; cb(true); };
+      rq.onerror=function(){ cb(false); };
+    }catch(e){ cb(false); }
+  }
+  function idbPut(k,blob,cb){ try{ var tx=idb.transaction('rec','readwrite'); tx.objectStore('rec').put(blob,k); tx.oncomplete=function(){ cb&&cb(true); }; tx.onerror=function(){ cb&&cb(false); }; }catch(e){ cb&&cb(false); } }
+  function idbDel(k){ try{ idb.transaction('rec','readwrite').objectStore('rec').delete(k); }catch(e){} }
+  function idbLoad(cb){
+    try{
+      var out={}, rq=idb.transaction('rec').objectStore('rec').openCursor();
+      rq.onsuccess=function(){ var c=rq.result; if(c){ out[c.key]=c.value; c.continue(); } else cb(out); };
+      rq.onerror=function(){ cb({}); };
+    }catch(e){ cb({}); }
+  }
+  function setRec(k,blob){ if(recUrls[k]){ try{ URL.revokeObjectURL(recUrls[k]); }catch(e){} } recUrls[k]=URL.createObjectURL(blob); }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  var vz=$('#voz'), vzList=$('#vzList'), vzSel=$('#vzSel'), vzMsgEl=$('#vzMsg');
+  var recIdx=-1, recStream=null, recMR=null, recChunks=[], recTimer=null;
+  function vzMsg(t){ vzMsgEl.textContent=t||''; }
+  function countRec(){ var n=0; LINES.forEach(function(l){ if(recUrls[l.t]) n++; }); return n; }
+  function renderRow(i){
+    var l=LINES[i], has=!!recUrls[l.t], on=(recIdx===i);
+    return '<div class="vzrow'+(has?' ok':'')+'" data-i="'+i+'"><p class="vzt">'+esc(l.t)+'</p>'
+      +(l.w==='w'?'<span class="vztag">voz do lobo</span>':l.w==='p'?'<span class="vztag">voz de porquinho</span>':'')
+      +'<div class="vzb"><button type="button" data-a="rec" class="vzbtn'+(on?' on':'')+'">'+(on?'Parar':(has?'Gravar de novo':'Gravar'))+'</button>'
+      +(has&&!on?'<button type="button" data-a="play" class="vzbtn">Ouvir</button><button type="button" data-a="del" class="vzbtn ghost">Apagar</button>':'')+'</div></div>';
+  }
+  function renderAll(){
+    vzList.innerHTML=LINES.map(function(_,i){ return renderRow(i); }).join('');
+    $('#vzCount').textContent=countRec()+' de '+LINES.length+' trechos gravados';
+  }
+  function pickMime(){
+    var c=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'], i;
+    for(i=0;i<c.length;i++){ try{ if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c[i])) return c[i]; }catch(e){} }
+    return '';
+  }
+  function stopRecNow(){ try{ if(recMR&&recMR.state!=='inactive') recMR.stop(); }catch(e){} }
+  function startRec(i){
+    if(!navigator.mediaDevices||!window.MediaRecorder){ vzMsg('Este aparelho não consegue gravar áudio aqui.'); return; }
+    function go(stream){
+      recStream=stream; recChunks=[];
+      var mt=pickMime();
+      try{ recMR=mt?new MediaRecorder(stream,{mimeType:mt}):new MediaRecorder(stream); }catch(e){ vzMsg('Não foi possível iniciar a gravação.'); return; }
+      recMR.ondataavailable=function(e){ if(e.data&&e.data.size) recChunks.push(e.data); };
+      recMR.onstop=function(){
+        clearTimeout(recTimer);
+        var blob=new Blob(recChunks,{type:recMR.mimeType||mt||'audio/mp4'}), k=LINES[i].t;
+        recIdx=-1;
+        if(blob.size>800){
+          setRec(k,blob);
+          if(idb) idbPut(k,blob,function(ok){ if(!ok) vzMsg('Gravei, mas não consegui salvar neste aparelho.'); });
+          else vzMsg('A gravação vale só até fechar o app: este aparelho não permite salvar.');
+        } else vzMsg('A gravação ficou muito curta. Tente de novo.');
+        renderAll();
+      };
+      vzMsg(''); stopRec(); recIdx=i; recMR.start();
+      recTimer=setTimeout(stopRecNow,40000); renderAll();
+    }
+    if(recStream&&recStream.active) go(recStream);
+    else navigator.mediaDevices.getUserMedia({audio:true}).then(go).catch(function(){ vzMsg('Permita o uso do microfone para gravar a sua voz.'); });
+  }
+  vzList.addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('button[data-a]'):null; if(!b) return;
+    var row=b.closest('.vzrow'), i=+row.getAttribute('data-i'), a=b.getAttribute('data-a'), k=LINES[i].t;
+    if(a==='rec'){ if(recIdx>=0){ stopRecNow(); } else startRec(i); }
+    else if(a==='play'){ try{ window.speechSynthesis.cancel(); }catch(er){} recEl.onended=null; recEl.onerror=null; recEl.src=recUrls[k]; var p=recEl.play(); if(p&&p.catch) p.catch(function(){}); }
+    else if(a==='del'){ stopRec(); if(idb) idbDel(k); try{ URL.revokeObjectURL(recUrls[k]); }catch(er){} delete recUrls[k]; renderAll(); }
+  });
+  function fillVoices(){
+    var vs=[], saved='';
+    try{ vs=(window.speechSynthesis.getVoices()||[]).filter(function(v){ return /^pt/i.test(v.lang); }); }catch(e){}
+    try{ saved=localStorage.getItem('pv')||''; }catch(e){}
+    vzSel.innerHTML='<option value="">Automática (a melhor disponível)</option>'+vs.map(function(v){ return '<option value="'+esc(v.name)+'"'+(v.name===saved?' selected':'')+'>'+esc(v.name)+' ('+esc(v.lang)+')</option>'; }).join('');
+  }
+  vzSel.addEventListener('change',function(){
+    try{ if(vzSel.value) localStorage.setItem('pv',vzSel.value); else localStorage.removeItem('pv'); }catch(e){}
+    pickVoice();
+  });
+  $('#vzTest').addEventListener('click',function(){
+    audio();
+    try{ window.speechSynthesis.cancel(); window.speechSynthesis.speak(newUtt('Era uma vez três porquinhos que moravam juntos na floresta.','n')); }catch(e){ vzMsg('Este aparelho não tem voz para teste.'); }
+  });
+  $('#vzUse').addEventListener('change',function(){ useRec=this.checked; try{ localStorage.setItem('ur',useRec?'1':'0'); }catch(e){} });
+  $('#vozBtn').addEventListener('click',function(){ unlockRec(); vz.hidden=false; vz.scrollTop=0; vzMsg(''); fillVoices(); renderAll(); });
+  $('#vzClose').addEventListener('click',function(){
+    stopRecNow(); stopRec();
+    if(recStream){ try{ recStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} recStream=null; }
+    vz.hidden=true;
+  });
+  /* arquivo com todas as gravações, para embutir no app depois */
+  var exportFile=null;
+  function blobToB64(blob){ return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ res(String(r.result).split(',')[1]||''); }; r.onerror=rej; r.readAsDataURL(blob); }); }
+  $('#vzExp').addEventListener('click',async function(){
+    var keys=LINES.map(function(l){ return l.t; }).filter(function(k){ return recUrls[k]; });
+    $('#vzShare').hidden=true; exportFile=null;
+    if(!keys.length){ vzMsg('Grave ao menos um trecho antes de preparar o arquivo.'); return; }
+    vzMsg('Preparando o arquivo...');
+    try{
+      var items=[], i;
+      for(i=0;i<keys.length;i++){
+        var blob=await (await fetch(recUrls[keys[i]])).blob();
+        items.push({t:keys[i],type:blob.type||'audio/mp4',data:await blobToB64(blob)});
+      }
+      exportFile=new File([JSON.stringify({v:1,items:items})],'gravacoes-porquinhos.json',{type:'application/json'});
+      $('#vzShare').hidden=false;
+      vzMsg('Arquivo pronto com '+keys.length+' trechos. Toque em "Salvar ou enviar o arquivo".');
+    }catch(e){ vzMsg('Não consegui montar o arquivo.'); }
+  });
+  $('#vzShare').addEventListener('click',function(){
+    if(!exportFile) return;
+    var f=exportFile;
+    function dl(){
+      var a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name;
+      document.body.appendChild(a); a.click(); a.remove(); vzMsg('Arquivo salvo.');
+    }
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      navigator.share({files:[f],title:'Gravações dos 3 Porquinhos'}).then(function(){ vzMsg('Pronto!'); }).catch(function(e){ if(!e||e.name!=='AbortError') dl(); });
+    } else dl();
+  });
+  try{ if(window.speechSynthesis) window.speechSynthesis.onvoiceschanged=function(){ pickVoice(); fillVoices(); }; }catch(e){}
+  idbOpen(function(ok){ if(ok) idbLoad(function(o){ Object.keys(o).forEach(function(k){ setRec(k,o[k]); }); }); });
+
+  markDots(); say('');
+})();
+</script>
+
+<script>
+if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+</script>
+</body>
+</html>

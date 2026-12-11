@@ -1059,13 +1059,15 @@ body{
   function unlockRec(){ try{ recEl.src=SILENT; var p=recEl.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
   function stopRec(){ try{ recEl.onended=null; recEl.onerror=null; recEl.pause(); }catch(e){} }
   function playRec(text,fin){
-    if(!useRec||!soundOn||!recUrls[text]) return false;
+    if(!useRec||!soundOn||!recUrls[text]||recFail[text]) return false;
     try{
       try{ window.speechSynthesis.cancel(); }catch(e){}
+      var est=Math.max(1700,text.length*75);
+      function bad(){ recFail[text]=true; if(fin) setTimeout(fin,est); }
       recEl.onended=function(){ recEl.onended=null; if(fin) setTimeout(fin,350); };
-      recEl.onerror=function(){ recEl.onerror=null; if(fin) fin(); };
-      recEl.src=recUrls[text];
-      var p=recEl.play(); if(p&&p.catch) p.catch(function(){ if(fin) fin(); });
+      recEl.onerror=function(){ recEl.onerror=null; bad(); };
+      recEl.src=recUrls[text]; recEl.volume=1;
+      var p=recEl.play(); if(p&&p.catch) p.catch(function(){ bad(); });
       return true;
     }catch(e){ return false; }
   }
@@ -1091,7 +1093,7 @@ body{
       rq.onerror=function(){ cb({}); };
     }catch(e){ cb({}); }
   }
-  function setRec(k,blob){ if(recUrls[k]){ try{ URL.revokeObjectURL(recUrls[k]); }catch(e){} } recUrls[k]=URL.createObjectURL(blob); }
+  function setRec(k,blob){ if(recUrls[k]){ try{ URL.revokeObjectURL(recUrls[k]); }catch(e){} } recUrls[k]=URL.createObjectURL(blob); recDur[k]=((blob.size-44)/32000).toFixed(1).replace('.',','); }
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
   var vz=$('#voz'), vzList=$('#vzList'), vzSel=$('#vzSel'), vzMsgEl=$('#vzMsg');
@@ -1101,7 +1103,7 @@ body{
   function renderRow(i){
     var l=LINES[i], has=!!recUrls[l.t], on=(recIdx===i);
     return '<div class="vzrow'+(has?' ok':'')+'" data-i="'+i+'"><p class="vzt">'+esc(l.t)+'</p>'
-      +(l.w==='w'?'<span class="vztag">voz do lobo</span>':l.w==='p'?'<span class="vztag">voz de porquinho</span>':'')
+      +(l.w==='w'?'<span class="vztag">voz do lobo</span> ':l.w==='p'?'<span class="vztag">voz de porquinho</span> ':'')+(has&&recDur[l.t]?'<span class="vztag">'+recDur[l.t]+' s</span>':'')
       +'<div class="vzb"><button type="button" data-a="rec" class="vzbtn'+(on?' on':'')+'">'+(on?'Parar':(has?'Gravar de novo':'Gravar'))+'</button>'
       +(has&&!on?'<button type="button" data-a="play" class="vzbtn">Ouvir</button><button type="button" data-a="del" class="vzbtn ghost">Apagar</button>':'')+'</div></div>';
   }
@@ -1109,41 +1111,77 @@ body{
     vzList.innerHTML=LINES.map(function(_,i){ return renderRow(i); }).join('');
     $('#vzCount').textContent=countRec()+' de '+LINES.length+' trechos gravados';
   }
-  function pickMime(){
-    var c=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'], i;
-    for(i=0;i<c.length;i++){ try{ if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(c[i])) return c[i]; }catch(e){} }
-    return '';
-  }
-  function stopRecNow(){ try{ if(recMR&&recMR.state!=='inactive') recMR.stop(); }catch(e){} }
-  function startRec(i){
-    if(!navigator.mediaDevices||!window.MediaRecorder){ vzMsg('Este aparelho não consegue gravar áudio aqui.'); return; }
-    function go(stream){
-      recStream=stream; recChunks=[];
-      var mt=pickMime();
-      try{ recMR=mt?new MediaRecorder(stream,{mimeType:mt}):new MediaRecorder(stream); }catch(e){ vzMsg('Não foi possível iniciar a gravação.'); return; }
-      recMR.ondataavailable=function(e){ if(e.data&&e.data.size) recChunks.push(e.data); };
-      recMR.onstop=function(){
-        clearTimeout(recTimer);
-        var blob=new Blob(recChunks,{type:recMR.mimeType||mt||'audio/mp4'}), k=LINES[i].t;
-        recIdx=-1;
-        if(blob.size>800){
-          setRec(k,blob);
-          if(idb) idbPut(k,blob,function(ok){ if(!ok) vzMsg('Gravei, mas não consegui salvar neste aparelho.'); });
-          else vzMsg('A gravação vale só até fechar o app: este aparelho não permite salvar.');
-        } else vzMsg('A gravação ficou muito curta. Tente de novo.');
-        renderAll();
-      };
-      vzMsg(''); stopRec(); recIdx=i; recMR.start();
-      recTimer=setTimeout(stopRecNow,40000); renderAll();
+  var recFinish=null, recStarting=false, recDur={}, recFail={};
+  function makeWav(chunks,rate){
+    var n=0,i,j; chunks.forEach(function(c){ n+=c.length; });
+    if(!n) return null;
+    var all=new Float32Array(n), o=0; chunks.forEach(function(c){ all.set(c,o); o+=c.length; });
+    var peak=0, a; for(i=0;i<n;i++){ a=Math.abs(all[i]); if(a>peak) peak=a; }
+    if(peak<.005) return null;
+    var thr=Math.max(.015,peak*.08), st=0, en=n-1;
+    while(st<n && Math.abs(all[st])<thr) st++;
+    while(en>st && Math.abs(all[en])<thr) en--;
+    var pad=Math.round(rate*.15); st=Math.max(0,st-pad); en=Math.min(n-1,en+pad);
+    var seg=all.subarray(st,en+1), OUT=16000, ratio=rate/OUT, m=Math.floor(seg.length/ratio);
+    if(m<OUT*.2) return null;
+    var gain=Math.min(8,.9/peak), buf=new ArrayBuffer(44+m*2), dv=new DataView(buf);
+    function ws(off,str){ for(var q=0;q<str.length;q++) dv.setUint8(off+q,str.charCodeAt(q)); }
+    ws(0,'RIFF'); dv.setUint32(4,36+m*2,true); ws(8,'WAVE'); ws(12,'fmt '); dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+    dv.setUint32(24,OUT,true); dv.setUint32(28,OUT*2,true); dv.setUint16(32,2,true); dv.setUint16(34,16,true); ws(36,'data'); dv.setUint32(40,m*2,true);
+    for(j=0;j<m;j++){
+      var a0=Math.floor(j*ratio), a1=Math.min(seg.length,Math.floor((j+1)*ratio)), sum=0, c=0;
+      for(i=a0;i<a1;i++){ sum+=seg[i]; c++; }
+      var v=(c?sum/c:0)*gain; v=Math.max(-1,Math.min(1,v));
+      dv.setInt16(44+j*2,Math.round(v*32767),true);
     }
-    if(recStream&&recStream.active) go(recStream);
-    else navigator.mediaDevices.getUserMedia({audio:true}).then(go).catch(function(){ vzMsg('Permita o uso do microfone para gravar a sua voz.'); });
+    return {blob:new Blob([buf],{type:'audio/wav'}), dur:(m/OUT).toFixed(1).replace('.',','), peak:peak};
+  }
+  function stopRecNow(){ if(recFinish) recFinish(); }
+  async function startRec(i){
+    if(recStarting) return;
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!AC){ vzMsg('Este aparelho não consegue gravar áudio aqui.'); return; }
+    recStarting=true; vzMsg('');
+    var stream;
+    try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}); }
+    catch(e){ recStarting=false; vzMsg('Permita o uso do microfone para gravar a sua voz.'); return; }
+    var ctx, src, proc, mute, chunks=[], done=false;
+    try{
+      ctx=new AC(); if(ctx.state==='suspended') await ctx.resume();
+      src=ctx.createMediaStreamSource(stream);
+      proc=ctx.createScriptProcessor(4096,1,1);
+      mute=ctx.createGain(); mute.gain.value=0;
+      proc.onaudioprocess=function(e){ chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+      src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+    }catch(e){
+      try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(er){}
+      recStarting=false; vzMsg('Não foi possível iniciar a gravação.'); return;
+    }
+    recStream=stream; stopRec(); recIdx=i; recStarting=false; renderAll();
+    recTimer=setTimeout(stopRecNow,40000);
+    recFinish=function(){
+      if(done) return; done=true; recFinish=null; clearTimeout(recTimer);
+      var rate=ctx.sampleRate;
+      try{ proc.onaudioprocess=null; src.disconnect(); proc.disconnect(); mute.disconnect(); }catch(e){}
+      try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+      recStream=null;
+      try{ ctx.close(); }catch(e){}
+      recIdx=-1;
+      var res=makeWav(chunks,rate);
+      if(!res){ vzMsg('Não captei som. Confira se o microfone está liberado e fale mais perto.'); renderAll(); return; }
+      var k=LINES[i].t;
+      setRec(k,res.blob); delete recFail[k];
+      if(idb) idbPut(k,res.blob,function(ok){ if(!ok) vzMsg('Gravei, mas não consegui salvar neste aparelho.'); });
+      else vzMsg('A gravação vale só até fechar o app: este aparelho não permite salvar.');
+      vzMsg(res.peak<.08 ? 'Gravado ('+res.dur+' s), mas o som ficou baixo. Fale mais perto do microfone.' : 'Gravado: '+res.dur+' s. Toque em Ouvir para conferir.');
+      renderAll();
+    };
   }
   vzList.addEventListener('click',function(e){
     var b=e.target.closest?e.target.closest('button[data-a]'):null; if(!b) return;
     var row=b.closest('.vzrow'), i=+row.getAttribute('data-i'), a=b.getAttribute('data-a'), k=LINES[i].t;
     if(a==='rec'){ if(recIdx>=0){ stopRecNow(); } else startRec(i); }
-    else if(a==='play'){ try{ window.speechSynthesis.cancel(); }catch(er){} recEl.onended=null; recEl.onerror=null; recEl.src=recUrls[k]; var p=recEl.play(); if(p&&p.catch) p.catch(function(){}); }
+    else if(a==='play'){ try{ window.speechSynthesis.cancel(); }catch(er){} recEl.onended=null; recEl.onerror=function(){ vzMsg('O aparelho não conseguiu tocar esta gravação.'); }; recEl.src=recUrls[k]; recEl.volume=1; var p=recEl.play(); if(p&&p.catch) p.catch(function(){ vzMsg('Não saiu som. Toque em Ouvir de novo e confira o volume e o botão de silêncio do iPhone.'); }); }
     else if(a==='del'){ stopRec(); if(idb) idbDel(k); try{ URL.revokeObjectURL(recUrls[k]); }catch(er){} delete recUrls[k]; renderAll(); }
   });
   function fillVoices(){
@@ -1198,7 +1236,7 @@ body{
     } else dl();
   });
   try{ if(window.speechSynthesis) window.speechSynthesis.onvoiceschanged=function(){ pickVoice(); fillVoices(); }; }catch(e){}
-  idbOpen(function(ok){ if(ok) idbLoad(function(o){ Object.keys(o).forEach(function(k){ setRec(k,o[k]); }); }); });
+  idbOpen(function(ok){ if(ok) idbLoad(function(o){ Object.keys(o).forEach(function(k){ if(o[k]&&/wav/.test(o[k].type||'')) setRec(k,o[k]); else idbDel(k); }); }); });
 
   markDots(); say('');
 })();
